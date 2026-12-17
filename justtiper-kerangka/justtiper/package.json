@@ -12,7 +12,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:reset": "tsx scripts/reset-db.ts",
-    "db:cek": "tsx scripts/cek-data-uji.ts"
+    "db:cek": "tsx scripts/cek-data-uji.ts",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

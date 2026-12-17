@@ -1,5 +1,4 @@
 import type Database from "better-sqlite3";
-import { hashKodeOtp } from "../src/lib/kode-otp";
 import { tanggalWib, waktuWib } from "../src/lib/waktu";
 
 /**
@@ -143,18 +142,7 @@ export function seedTestData(db: Database.Database, acuan: Date = new Date()): v
       });
     }
 
-    // AC-01.1: pendaftaran yang menunggu OTP. Kode uji 123456 (A-19). Masa berlaku 24 jam agar data tidak cepat basi.
-    db.prepare(`
-      INSERT INTO pendaftaran_sementara (id, nim, email_kampus, nama_lengkap, nomor_ponsel, kode_otp, kedaluwarsa_pada, dibuat_pada)
-      VALUES (1, @nim, @email, @nama, @ponsel, @kode, @kedaluwarsa, @dibuat)`).run({
-      nim: "105225009",
-      email: "105225009@student.universitaspertamina.ac.id",
-      nama: "Calon Pengguna Uji",
-      ponsel: "081200000009",
-      kode: hashKodeOtp("123456"),
-      kedaluwarsa: waktu(MENIT_PER_HARI),
-      dibuat: waktu(-5),
-    });
+    // AC-01.1 dimulai dari formulir kosong (UC-01 membuat pendaftaran sendiri), jadi tidak ada data pendaftaran di sini.
 
     const insSlot = db.prepare(`
       INSERT INTO slot_perjalanan (id, penyedia_id, tujuan, batas_tutup, estimasi_tiba, kuota_maks, sisa_kuota, status, dibuat_pada)

@@ -2,7 +2,7 @@
 
 Aplikasi jasa titip antar mahasiswa di lingkungan Universitas Pertamina. Proyek mata kuliah Rekayasa Perangkat Lunak (RPL 52338), Kelompok 8.
 
-> **Status: kerangka proyek.** Fitur sesuai SRS belum dibangun. Saat ini aplikasi hanya menampilkan halaman beranda, tetapi database dan data uji sudah bisa disiapkan dan diperiksa.
+> **Status: kerangka proyek dengan UC-01.** Pendaftaran akun dengan NIM dan email kampus (UC-01) sudah bisa dijalankan. Fitur lain sesuai SRS belum dibangun.
 
 ## Dokumen acuan
 
@@ -41,7 +41,7 @@ npm run db:reset
 npm run dev
 ```
 
-Buka http://localhost:3000 di peramban. Halaman beranda menampilkan judul JustTIPer.
+Buka http://localhost:3000 di peramban. Halaman beranda menampilkan judul JustTIPer dan tombol Daftar Akun Baru.
 
 Untuk menjalankan versi produksi di komputer sendiri:
 
@@ -62,6 +62,7 @@ Lalu buka http://localhost:3000 seperti sebelumnya. Hentikan server dengan `Ctrl
 | `npm run typecheck` | Memeriksa tipe TypeScript tanpa membuat berkas |
 | `npm run db:reset` | Membuat ulang database dari skema dan data uji. **Menghapus data lama.** |
 | `npm run db:cek` | Memeriksa data uji terhadap kondisi awal setiap AC |
+| `npm test` | Menjalankan pengujian UC-01 |
 
 Jalankan `npm run db:reset` hanya setelah server dihentikan, karena berkas database sedang dipakai ketika server berjalan.
 
@@ -76,7 +77,7 @@ Database disimpan di `data/justtiper.db`. Untuk mengubah lokasinya, salin `.env.
 | Tabel | Jumlah | Isi |
 | :--- | :---: | :--- |
 | pengguna | 3 | Satu Penyedia Jasa dan dua Pemesan, semuanya sudah terverifikasi |
-| pendaftaran_sementara | 1 | Satu calon pengguna yang menunggu OTP |
+| pendaftaran_sementara | 0 | Kosong. Pendaftaran dibuat saat UC-01 dijalankan |
 | slot_perjalanan | 3 | Tiga slot: dua ke Tokyo dan satu ke Seoul |
 | pesanan_titipan | 8 | ORD-101 sampai ORD-108 dengan berbagai status |
 | riwayat_status | 23 | Riwayat perubahan status setiap pesanan |
@@ -93,13 +94,13 @@ Semua tanggal dalam data uji dihitung dari hari saat `npm run db:reset` dijalank
 | 105225201 | Penyedia Jasa | Dewi Anggraini (fiktif). Pemilik ketiga slot. |
 | 105225202 | Pemesan | Rizky Pratama (fiktif). Pemesan ORD-101 sampai ORD-105. |
 | 105225203 | Pemesan | Salsa Maharani (fiktif). Pemesan ORD-106 sampai ORD-108. |
-| 105225009 | Calon pengguna | Belum terverifikasi. Hanya ada di pendaftaran, dengan kode OTP `123456`. |
+| 105225009 | Calon pengguna | Belum terdaftar. Dipakai untuk menguji UC-01 dari formulir kosong. |
 
 ### Pemetaan AC ke data uji
 
 | AC | Kondisi awal yang disiapkan | Data uji |
 | :--- | :--- | :--- |
-| AC-01.1 | Email kampus NIM 105225009 belum terdaftar | Pendaftaran sementara id 1, kode OTP `123456` |
+| AC-01.1 | NIM dan email 105225009 belum terdaftar | Tidak ada data. Mulai dari formulir kosong (lihat "Menguji UC-01"). |
 | AC-01.2 | Tidak perlu data. Gunakan email non-kampus, misalnya `pengguna@gmail.com` | - |
 | AC-02.1 | Penyedia Jasa terverifikasi | NIM 105225201 |
 | AC-02.2 | Penyedia Jasa terverifikasi | NIM 105225201 |
@@ -119,8 +120,81 @@ Jalankan `npm run db:cek` untuk memastikan semua kondisi terpenuhi. Hasil yang b
 Catatan:
 
 - Tanggal contoh di AC (10 dan 15 Desember 2026) sudah lewat, jadi data uji memakai tanggal relatif. Lihat asumsi A-17.
-- Kode OTP `123456` hanya untuk data uji. Kerangka lokal belum mengirim email. Lihat A-19.
+- Tidak ada kode OTP di data uji. Kode dibuat saat UC-01 dijalankan dan dicetak di terminal server (A-19).
 - `npm run db:cek` memeriksa data, bukan perilaku aplikasi. Perilaku AC diuji setelah fiturnya dibangun.
+
+## UC-01: Memverifikasi Akun Mahasiswa
+
+Pendaftaran akun dengan NIM dan email kampus (UC-01, FR-01). Halaman yang tersedia:
+
+- `/daftar`: formulir pendaftaran (nama lengkap, NIM, nomor ponsel, email kampus).
+- `/daftar/verifikasi`: memasukkan kode OTP, dengan tombol Kirim Ulang Kode OTP.
+- Setelah kode benar, pengguna diarahkan ke beranda `/`.
+
+Pengiriman email belum disambungkan ke SMTP kampus. Karena itu kode OTP dicetak di terminal server, dengan format:
+
+```
+[OTP] Kode verifikasi untuk 105225009@student.universitaspertamina.ac.id: 931692
+```
+
+### Menguji otomatis
+
+```bash
+npm test
+```
+
+Perintah ini menjalankan 17 kasus di `tests/verifikasi-akun.test.ts`. Setiap kasus diberi label AC atau skenario UC-01.
+
+### Menguji manual lewat browser
+
+Siapkan dulu:
+
+```bash
+npm run db:reset
+npm run dev
+```
+
+Lalu buka http://localhost:3000/daftar. Setiap AC diuji dengan langkah berikut.
+
+**AC-01.1 (skenario normal)**
+
+1. Isi formulir: nama lengkap `Calon Pengguna Uji`, NIM `105225009`, nomor ponsel `081200000009`, email kampus `105225009@student.universitaspertamina.ac.id`.
+2. Klik **Daftar**. Diharapkan halaman berpindah ke `/daftar/verifikasi`.
+3. Lihat terminal server dan catat kode dari baris `[OTP] ...`.
+4. Masukkan kode tersebut, lalu klik **Verifikasi**. Diharapkan halaman berpindah ke beranda `/`.
+5. Untuk memastikan akun tersimpan, isi ulang formulir dengan NIM `105225009`. Diharapkan muncul pesan "NIM ini sudah terdaftar."
+
+**AC-01.2 (email publik ditolak)**
+
+1. Isi formulir dengan data valid, tetapi email `pengguna@gmail.com`.
+2. Klik **Daftar**. Diharapkan muncul pesan "Wajib menggunakan email resmi civitas akademika kampus" di bawah kolom email. Halaman tetap di `/daftar`.
+3. Diharapkan tidak ada baris `[OTP]` baru di terminal.
+
+**Skenario Alternatif-1 (kirim ulang kode)**
+
+1. Dalam AC-01.1, setelah langkah 2, klik **Kirim Ulang Kode OTP**. Diharapkan muncul pesan "Kode OTP baru telah dikirim ke email kampus Anda" dan baris `[OTP]` baru tampil di terminal.
+2. Masukkan kode yang lama. Diharapkan muncul "Kode OTP tidak valid."
+3. Masukkan kode yang baru. Diharapkan verifikasi berhasil.
+
+**Skenario Tidak Normal-1 (kode salah)**
+
+1. Pada halaman verifikasi, masukkan `000000` (atau kode lain yang bukan kode yang benar).
+2. Diharapkan muncul "Kode OTP tidak valid." dan halaman tetap di `/daftar/verifikasi`.
+3. Akun belum dibuat. Buktinya, NIM tersebut masih bisa dipakai untuk mendaftar, dan halaman verifikasi masih menerima kode yang benar.
+
+**Kode kedaluwarsa (Skenario Alternatif-1)**
+
+1. Mulai pendaftaran, lalu tunggu lebih dari 10 menit tanpa memasukkan kode.
+2. Masukkan kode yang benar. Diharapkan muncul "Kode OTP sudah kedaluwarsa."
+3. Klik **Kirim Ulang Kode OTP**, lalu masukkan kode yang baru. Diharapkan verifikasi berhasil.
+
+**FR-01 (validasi dan duplikasi)**
+
+- NIM `10522500A` ditolak dengan pesan "NIM harus terdiri dari 9 digit angka."
+- NIM `105225201` (akun uji Penyedia Jasa) ditolak dengan pesan "NIM ini sudah terdaftar."
+- Email `105225201@student.universitaspertamina.ac.id` ditolak dengan pesan "Email ini sudah terdaftar."
+
+Setelah langkah AC-01.1 dijalankan, akun 105225009 sudah tersimpan. Untuk mengulang dari awal, jalankan `npm run db:reset`.
 
 ## Struktur folder
 
@@ -136,11 +210,17 @@ Catatan:
 │   ├── reset-db.ts          npm run db:reset
 │   └── cek-data-uji.ts      npm run db:cek
 ├── src/
-│   ├── app/                 halaman Next.js (App Router)
+│   ├── app/
+│   │   ├── page.tsx         beranda
+│   │   └── daftar/          UC-01: formulir, verifikasi OTP, server actions
 │   └── lib/
 │       ├── db.ts            koneksi dan penerapan skema
 │       ├── waktu.ts         waktu dan tanggal dalam WIB
-│       └── kode-otp.ts      hash kode OTP
+│       ├── kode-otp.ts      hash kode OTP
+│       ├── verifikasi-akun.ts   logika UC-01 (validasi, OTP, pembuatan akun)
+│       └── kirim-otp.ts     pengiriman OTP lokal (konsol)
+├── tests/
+│   └── verifikasi-akun.test.ts  pengujian UC-01 (npm test)
 ├── next.config.ts
 ├── postcss.config.mjs       Tailwind CSS
 └── tsconfig.json
@@ -148,7 +228,7 @@ Catatan:
 
 ## Batasan kerangka saat ini
 
-- Fitur registrasi, slot, pesanan, status, ulasan, dan notifikasi belum dibangun.
+- Fitur slot, pesanan, status, ulasan, dan notifikasi belum dibangun. Pendaftaran akun (UC-01) sudah dibangun, tetapi belum ada layar masuk (A-01).
 - Acceptance criteria untuk NFR (AC-N01.1 sampai AC-N05.1) belum ditulis di SRS, sehingga belum ada data uji untuk NFR.
 - Gambar di `docs/gambar/` (diagram use case dan wireframe) belum ada di repositori ini.
 - Platform masih menunggu keputusan kelompok. Kerangka ini mengikuti `teknologi.md` (aplikasi web lokal). Lihat A-21.
@@ -157,6 +237,7 @@ Catatan:
 
 - Jangan memakai data pribadi nyata di data uji. Lihat A-20.
 - Hash OTP di kerangka ini (SHA-256 tanpa garam) belum memenuhi NFR-01 untuk produksi. Lihat A-19.
+- Belum ada batas percobaan memasukkan kode OTP. Ini risiko keamanan yang perlu diputuskan sebelum produksi. Lihat A-31.
 - Berkas `.env.local` dan folder `data/` tidak ikut ke repositori (lihat `.gitignore`).
 
 ## Pemecahan masalah
@@ -165,5 +246,6 @@ Catatan:
 - **Error `ENOTFOUND` ke nodejs.org saat memasang better-sqlite3:** komputer tidak bisa mengunduh header Node.js. Arahkan `npm_config_nodedir` ke folder instalasi Node.js yang berisi `include/node`. Di Linux, biasanya `/usr`. Contoh: `npm_config_nodedir=/usr npm install`. Di Windows, gunakan folder instalasi Node.js (misalnya `C:\Program Files\nodejs`) dengan sintaks `set npm_config_nodedir=...`.
 - **Pesan "Database belum ada":** jalankan `npm run db:reset`.
 - **Port 3000 sudah dipakai:** jalankan `npm run dev -- -p 3001`.
-- **Kode OTP `123456` tidak lagi berlaku:** masa berlakunya 24 jam. Jalankan `npm run db:reset` untuk membuatnya berlaku lagi.
+- **Kode OTP tidak muncul:** lihat terminal tempat `npm run dev` atau `npm start` berjalan. Kode dicetak di sana (A-19).
+- **Ingin mengulang UC-01 dari awal:** jalankan `npm run db:reset`. Akun uji yang sudah dibuat akan hilang.
 - **npm memberi peringatan tentang versi Node.js:** pasang Node.js 22 atau lebih baru.

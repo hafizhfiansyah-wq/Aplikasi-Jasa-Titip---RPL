@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import { muatEnvLokal, openDatabase, resolveDbPath } from "../src/lib/db";
-import { hashKodeOtp } from "../src/lib/kode-otp";
 import { tanggalWib, waktuWib } from "../src/lib/waktu";
 
 /**
@@ -69,18 +68,10 @@ cek("DATA-ULASAN", ulasanSalah.length === 0, "ulasan hanya untuk pesanan berstat
 const penyedia = satu<{ id: number }>("SELECT id FROM pengguna WHERE nim = ?", NIM_PENYEDIA);
 const pemesan = satu<{ id: number }>("SELECT id FROM pengguna WHERE nim = ?", NIM_PEMESAN);
 
-// AC-01.1: NIM 105225009 dengan email yang belum terdaftar, OTP uji 123456 belum kedaluwarsa.
+// AC-01.1: NIM 105225009 dan emailnya belum terdaftar; alur dimulai dari formulir kosong.
 const emailUji = "105225009@student.universitaspertamina.ac.id";
-const daftar = satu<{ kode_otp: string; kedaluwarsa_pada: string }>(
-  "SELECT kode_otp, kedaluwarsa_pada FROM pendaftaran_sementara WHERE nim = ? AND email_kampus = ?",
-  "105225009", emailUji,
-);
-const emailSudahDipakai = satu("SELECT id FROM pengguna WHERE email_kampus = ?", emailUji);
-cek(
-  "AC-01.1",
-  !!daftar && !emailSudahDipakai && daftar.kode_otp === hashKodeOtp("123456") && daftar.kedaluwarsa_pada > kini,
-  "NIM 105225009 menunggu OTP; email belum terdaftar; OTP 123456 belum kedaluwarsa",
-);
+const sudahTerdaftar = satu("SELECT id FROM pengguna WHERE nim = ? OR email_kampus = ?", "105225009", emailUji);
+cek("AC-01.1", !sudahTerdaftar, "NIM dan email 105225009 belum terdaftar (alur dimulai dari formulir)");
 
 // AC-01.2: tidak memerlukan data. Diuji dengan email umum yang diketik saat tes.
 cek("AC-01.2", true, "tidak memerlukan data (diuji dengan email non-kampus)");
