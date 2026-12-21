@@ -62,7 +62,7 @@ Lalu buka http://localhost:3000 seperti sebelumnya. Hentikan server dengan `Ctrl
 | `npm run typecheck` | Memeriksa tipe TypeScript tanpa membuat berkas |
 | `npm run db:reset` | Membuat ulang database dari skema dan data uji. **Menghapus data lama.** |
 | `npm run db:cek` | Memeriksa data uji terhadap kondisi awal setiap AC |
-| `npm test` | Menjalankan pengujian UC-01 |
+| `npm test` | Menjalankan pengujian otomatis UC-01, UC-02, dan UC-03 |
 
 Jalankan `npm run db:reset` hanya setelah server dihentikan, karena berkas database sedang dipakai ketika server berjalan.
 
@@ -143,7 +143,7 @@ Pengiriman email belum disambungkan ke SMTP kampus. Karena itu kode OTP dicetak 
 npm test
 ```
 
-Perintah ini menjalankan 17 kasus di `tests/verifikasi-akun.test.ts`. Setiap kasus diberi label AC atau skenario UC-01.
+Perintah ini menjalankan semua kasus di `tests/` (UC-01 di `verifikasi-akun.test.ts`, UC-02 di `slot-perjalanan.test.ts`, UC-03 di `konfirmasi-ketersediaan.test.ts`). Setiap kasus diberi label AC atau skenario.
 
 ### Menguji manual lewat browser
 
@@ -196,6 +196,28 @@ Lalu buka http://localhost:3000/daftar. Setiap AC diuji dengan langkah berikut.
 
 Setelah langkah AC-01.1 dijalankan, akun 105225009 sudah tersimpan. Untuk mengulang dari awal, jalankan `npm run db:reset`.
 
+## Menguji UC-02 (Membuka Slot Perjalanan Jastip)
+
+Siapkan data dan server: `npm run db:reset`, lalu `npm run dev`. Pengujian otomatis: `npm test` (berkas `tests/slot-perjalanan.test.ts`).
+
+Tanggal contoh di AC (10 dan 15 Desember 2026) sudah lewat (A-17). Saat menguji manual, pakai tanggal hari ini atau sesudahnya.
+
+1. Buka http://localhost:3000/masuk dan masuk dengan NIM `105225201` (cara masuk sementara, lihat A-34).
+2. **AC-02.1:** tekan "+ Buka Slot". Isi tujuan `Tokyo, Jepang`, batas waktu pemesanan, estimasi tiba (sama atau setelah batas), dan kuota `5`. Tekan "Publikasikan Slot". Beranda menampilkan kartu baru dengan "Sisa kuota 5/5". Keluar, masuk dengan NIM `105225202`, dan pastikan kartu yang sama tampil di beranda Pemesan.
+3. **AC-02.2:** buka formulir lagi. Isi kuota `0`, atau batas tutup kemarin, lalu tekan "Publikasikan Slot". Formulir menolak dan menyorot kolom yang salah. Beranda tidak bertambah kartu.
+4. **Skenario Tidak Normal-1:** kosongkan tujuan, atau isi kuota `0`. Slot tidak dipublikasikan.
+5. **Skenario Alternatif-1:** masuk sebagai `105225201`, buka kartu slot, tekan "Ubah Slot". Naikkan kuota dan/atau majukan batas tutup (paling lambat estimasi tiba). Detail slot menampilkan nilai baru.
+
+## Menguji UC-03 (Mengonfirmasi Ketersediaan Barang)
+
+Siapkan data dan server: `npm run db:reset`, lalu `npm run dev`. Pengujian otomatis: `npm test` (berkas `tests/konfirmasi-ketersediaan.test.ts`). Pesanan baru belum bisa dibuat (UC-04), jadi UC-03 diuji dengan pesanan data uji. Setiap skenario memakai pesanan berbeda; jalankan `npm run db:reset` untuk mengulang.
+
+Buka dua jendela peramban (atau satu jendela biasa dan satu jendela samar) agar dua pengguna bisa masuk bersamaan lewat `/masuk`: Penyedia `105225201` dan Pemesan `105225202`.
+
+1. **AC-03.1 (ORD-101):** Pemesan membuka `/pesanan/ORD-101` dan membiarkannya terbuka (indikator "Menunggu konfirmasi Penyedia Jasa"). Penyedia membuka Pesanan, ORD-101, lalu menekan "Konfirmasi Tersedia" dengan catatan kosong. Layar Pemesan berubah menjadi "Stok tersedia" dan status "Stok Tersedia" tanpa memuat ulang, paling lama 5 detik. Konsol server mencetak baris `[PUSH] Konfirmasi stok ...`.
+2. **AC-03.2 (ORD-102):** Penyedia membuka ORD-102, mengisi alasan (misalnya "Stok di toko kosong"), lalu menekan "Barang Habis / Tidak Tersedia". Status menjadi "Dibatalkan (Stok Habis)". Di beranda, kartu slot Tokyo dengan kuota 5 berubah dari "Sisa kuota 3/5" menjadi "4/5". Mengosongkan alasan menolak aksi dan menyorot kolom alasan.
+3. **Alternatif-1 (ORD-106):** Penyedia membuka ORD-106, mengisi catatan konfirmasi `Harga aktual di toko Rp130.000`, lalu menekan "Konfirmasi Tersedia". Status tetap Dipesan. Masuk sebagai Pemesan `105225203`, buka ORD-106, tekan "Setujui Harga". Status menjadi "Stok Tersedia". Pemesan ini tidak punya perangkat push, jadi konsol hanya mencetak bahwa notifikasi tidak dikirim (A-45). Jangan membatalkan ORD-106 karena slot 3 dipakai untuk AC-04.2.
+
 ## Struktur folder
 
 ```
@@ -212,15 +234,26 @@ Setelah langkah AC-01.1 dijalankan, akun 105225009 sudah tersimpan. Untuk mengul
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx         beranda
-│   │   └── daftar/          UC-01: formulir, verifikasi OTP, server actions
+│   │   ├── daftar/          UC-01: formulir, verifikasi OTP, server actions
+│   │   ├── masuk/           cara masuk sementara (A-34)
+│   │   ├── slot/            UC-02: formulir buka slot, detail, ubah slot, server actions
+│   │   ├── pesanan/         UC-03: daftar pesanan, detail pesanan, aksi konfirmasi, server actions
+│   │   ├── pembaru-otomatis.tsx  memuat ulang halaman tiap 3 detik (A-47)
+│   │   └── kolom-form.tsx   kolom formulir bersama
 │   └── lib/
 │       ├── db.ts            koneksi dan penerapan skema
 │       ├── waktu.ts         waktu dan tanggal dalam WIB
 │       ├── kode-otp.ts      hash kode OTP
+│       ├── slot-perjalanan.ts  logika UC-02 (publikasi, ubah, daftar slot)
+│       ├── pesanan.ts       logika UC-03 (konfirmasi, harga aktual, barang habis)
+│       ├── notifikasi.ts    pencatatan dan pengiriman push (A-45)
+│       ├── masuk.ts, sesi.ts   cara masuk sementara (A-34)
 │       ├── verifikasi-akun.ts   logika UC-01 (validasi, OTP, pembuatan akun)
 │       └── kirim-otp.ts     pengiriman OTP lokal (konsol)
 ├── tests/
-│   └── verifikasi-akun.test.ts  pengujian UC-01 (npm test)
+│   ├── verifikasi-akun.test.ts  pengujian UC-01 (npm test)
+│   ├── slot-perjalanan.test.ts  pengujian UC-02 (npm test)
+│   └── konfirmasi-ketersediaan.test.ts  pengujian UC-03 (npm test)
 ├── next.config.ts
 ├── postcss.config.mjs       Tailwind CSS
 └── tsconfig.json
