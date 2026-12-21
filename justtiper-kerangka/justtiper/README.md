@@ -2,7 +2,7 @@
 
 Aplikasi jasa titip antar mahasiswa di lingkungan Universitas Pertamina. Proyek mata kuliah Rekayasa Perangkat Lunak (RPL 52338), Kelompok 8.
 
-> **Status: kerangka proyek dengan UC-01.** Pendaftaran akun dengan NIM dan email kampus (UC-01) sudah bisa dijalankan. Fitur lain sesuai SRS belum dibangun.
+> **Status: kerangka proyek dengan UC-01 dan UC-02.** Pendaftaran akun (UC-01), masuk, dan pembukaan serta perubahan slot perjalanan (UC-02) sudah bisa dijalankan. Pesanan, status, ulasan, dan notifikasi belum dibangun.
 
 ## Dokumen acuan
 
@@ -41,7 +41,7 @@ npm run db:reset
 npm run dev
 ```
 
-Buka http://localhost:3000 di peramban. Halaman beranda menampilkan judul JustTIPer dan tombol Daftar Akun Baru.
+Buka http://localhost:3000 di peramban. Beranda menampilkan slot perjalanan aktif. Pengguna yang belum masuk melihat tombol Masuk dan Daftar Akun Baru.
 
 Untuk menjalankan versi produksi di komputer sendiri:
 
@@ -62,7 +62,7 @@ Lalu buka http://localhost:3000 seperti sebelumnya. Hentikan server dengan `Ctrl
 | `npm run typecheck` | Memeriksa tipe TypeScript tanpa membuat berkas |
 | `npm run db:reset` | Membuat ulang database dari skema dan data uji. **Menghapus data lama.** |
 | `npm run db:cek` | Memeriksa data uji terhadap kondisi awal setiap AC |
-| `npm test` | Menjalankan pengujian otomatis UC-01, UC-02, dan UC-03 |
+| `npm test` | Menjalankan seluruh pengujian otomatis (45 kasus) |
 
 Jalankan `npm run db:reset` hanya setelah server dihentikan, karena berkas database sedang dipakai ketika server berjalan.
 
@@ -102,8 +102,8 @@ Semua tanggal dalam data uji dihitung dari hari saat `npm run db:reset` dijalank
 | :--- | :--- | :--- |
 | AC-01.1 | NIM dan email 105225009 belum terdaftar | Tidak ada data. Mulai dari formulir kosong (lihat "Menguji UC-01"). |
 | AC-01.2 | Tidak perlu data. Gunakan email non-kampus, misalnya `pengguna@gmail.com` | - |
-| AC-02.1 | Penyedia Jasa terverifikasi | NIM 105225201 |
-| AC-02.2 | Penyedia Jasa terverifikasi | NIM 105225201 |
+| AC-02.1 | Penyedia Jasa sudah masuk (NIM 105225201). Formulir slot kosong. | Tidak ada data khusus. Gunakan tanggal yang belum lewat (A-17). |
+| AC-02.2 | Penyedia Jasa sudah masuk (NIM 105225201) | Tidak ada data khusus. Gunakan kuota 0 atau tanggal kemarin. |
 | AC-03.1 | Pesanan Dipesan pada slot milik Penyedia | ORD-101 |
 | AC-03.2 | Pesanan Dipesan yang akan dibatalkan | ORD-102. Pembatalan mengembalikan 1 kuota slot 1 (dari 3 menjadi 4). |
 | AC-04.1 | Slot Tokyo dengan sisa kuota 3 | Slot 1 (sisa 3 dari 5) |
@@ -143,7 +143,7 @@ Pengiriman email belum disambungkan ke SMTP kampus. Karena itu kode OTP dicetak 
 npm test
 ```
 
-Perintah ini menjalankan semua kasus di `tests/` (UC-01 di `verifikasi-akun.test.ts`, UC-02 di `slot-perjalanan.test.ts`, UC-03 di `konfirmasi-ketersediaan.test.ts`). Setiap kasus diberi label AC atau skenario.
+Perintah ini menjalankan 45 kasus: 17 untuk UC-01 (`tests/verifikasi-akun.test.ts`), 11 untuk masuk (`tests/masuk.test.ts`), dan 17 untuk UC-02 (`tests/slot.test.ts`). Setiap kasus diberi label AC atau skenario.
 
 ### Menguji manual lewat browser
 
@@ -196,27 +196,59 @@ Lalu buka http://localhost:3000/daftar. Setiap AC diuji dengan langkah berikut.
 
 Setelah langkah AC-01.1 dijalankan, akun 105225009 sudah tersimpan. Untuk mengulang dari awal, jalankan `npm run db:reset`.
 
-## Menguji UC-02 (Membuka Slot Perjalanan Jastip)
+## Masuk
 
-Siapkan data dan server: `npm run db:reset`, lalu `npm run dev`. Pengujian otomatis: `npm test` (berkas `tests/slot-perjalanan.test.ts`).
+Masuk memakai kode OTP ke email kampus (A-01, A-35). Akun harus sudah terdaftar lewat UC-01.
 
-Tanggal contoh di AC (10 dan 15 Desember 2026) sudah lewat (A-17). Saat menguji manual, pakai tanggal hari ini atau sesudahnya.
+1. Buka `/masuk`, masukkan email kampus, lalu klik **Kirim Kode Masuk**.
+2. Kode dicetak di terminal server. Masukkan kode di halaman berikutnya, lalu klik **Masuk**.
+3. Beranda menampilkan nama dan NIM Anda. Sesi berlaku 24 jam (A-36).
 
-1. Buka http://localhost:3000/masuk dan masuk dengan NIM `105225201` (cara masuk sementara, lihat A-34).
-2. **AC-02.1:** tekan "+ Buka Slot". Isi tujuan `Tokyo, Jepang`, batas waktu pemesanan, estimasi tiba (sama atau setelah batas), dan kuota `5`. Tekan "Publikasikan Slot". Beranda menampilkan kartu baru dengan "Sisa kuota 5/5". Keluar, masuk dengan NIM `105225202`, dan pastikan kartu yang sama tampil di beranda Pemesan.
-3. **AC-02.2:** buka formulir lagi. Isi kuota `0`, atau batas tutup kemarin, lalu tekan "Publikasikan Slot". Formulir menolak dan menyorot kolom yang salah. Beranda tidak bertambah kartu.
-4. **Skenario Tidak Normal-1:** kosongkan tujuan, atau isi kuota `0`. Slot tidak dipublikasikan.
-5. **Skenario Alternatif-1:** masuk sebagai `105225201`, buka kartu slot, tekan "Ubah Slot". Naikkan kuota dan/atau majukan batas tutup (paling lambat estimasi tiba). Detail slot menampilkan nilai baru.
+Akun uji untuk masuk: `105225201` (Penyedia Jasa, pemilik slot) dan `105225202` atau `105225203` (Pemesan). Belum ada fitur keluar. Untuk berpindah akun, hapus cookie `sesi` di peramban atau gunakan jendela penyamaran.
 
-## Menguji UC-03 (Mengonfirmasi Ketersediaan Barang)
+## UC-02: Membuka Slot Perjalanan Jastip
 
-Siapkan data dan server: `npm run db:reset`, lalu `npm run dev`. Pengujian otomatis: `npm test` (berkas `tests/konfirmasi-ketersediaan.test.ts`). Pesanan baru belum bisa dibuat (UC-04), jadi UC-03 diuji dengan pesanan data uji. Setiap skenario memakai pesanan berbeda; jalankan `npm run db:reset` untuk mengulang.
+Fitur: membuka slot baru (`/slot/baru`), mengubah kuota atau batas tutup slot milik sendiri (`/slot/[id]/ubah`), dan daftar slot aktif di beranda. Tombol **+ Buka Slot** hanya tampil setelah masuk.
 
-Buka dua jendela peramban (atau satu jendela biasa dan satu jendela samar) agar dua pengguna bisa masuk bersamaan lewat `/masuk`: Penyedia `105225201` dan Pemesan `105225202`.
+### Menguji otomatis
 
-1. **AC-03.1 (ORD-101):** Pemesan membuka `/pesanan/ORD-101` dan membiarkannya terbuka (indikator "Menunggu konfirmasi Penyedia Jasa"). Penyedia membuka Pesanan, ORD-101, lalu menekan "Konfirmasi Tersedia" dengan catatan kosong. Layar Pemesan berubah menjadi "Stok tersedia" dan status "Stok Tersedia" tanpa memuat ulang, paling lama 5 detik. Konsol server mencetak baris `[PUSH] Konfirmasi stok ...`.
-2. **AC-03.2 (ORD-102):** Penyedia membuka ORD-102, mengisi alasan (misalnya "Stok di toko kosong"), lalu menekan "Barang Habis / Tidak Tersedia". Status menjadi "Dibatalkan (Stok Habis)". Di beranda, kartu slot Tokyo dengan kuota 5 berubah dari "Sisa kuota 3/5" menjadi "4/5". Mengosongkan alasan menolak aksi dan menyorot kolom alasan.
-3. **Alternatif-1 (ORD-106):** Penyedia membuka ORD-106, mengisi catatan konfirmasi `Harga aktual di toko Rp130.000`, lalu menekan "Konfirmasi Tersedia". Status tetap Dipesan. Masuk sebagai Pemesan `105225203`, buka ORD-106, tekan "Setujui Harga". Status menjadi "Stok Tersedia". Pemesan ini tidak punya perangkat push, jadi konsol hanya mencetak bahwa notifikasi tidak dikirim (A-45). Jangan membatalkan ORD-106 karena slot 3 dipakai untuk AC-04.2.
+```bash
+npm test
+```
+
+Kasus UC-02 ada di `tests/slot.test.ts`. Kasus masuk ada di `tests/masuk.test.ts`.
+
+### Menguji manual lewat browser
+
+Siapkan dulu, lalu masuk sebagai Penyedia Jasa (NIM `105225201`):
+
+```bash
+npm run db:reset
+npm run dev
+```
+
+**AC-02.1 (publikasi slot)**
+
+1. Di beranda, klik **+ Buka Slot**.
+2. Isi kota atau negara tujuan `Tokyo, Jepang`, batas waktu pemesanan 7 hari dari hari ini, estimasi tanggal tiba 12 hari dari hari ini, dan jumlah kuota maksimal `5`.
+   AC-02.1 menyebut 10 dan 15 Desember 2026, tetapi tanggal itu sudah lewat. Gunakan tanggal yang belum lewat (A-17).
+3. Klik **Publikasikan Slot**. Diharapkan kembali ke beranda dan kartu "Tokyo, Jepang" tampil dengan "Sisa kuota: 5/5".
+4. Buka jendela penyamaran, lalu masuk sebagai Pemesan (NIM `105225202`). Diharapkan slot yang sama tampil di beranda dengan "Sisa kuota: 5/5".
+
+**AC-02.2 (formulir ditolak)**
+
+1. Buka **+ Buka Slot**. Biarkan tujuan dan kedua tanggal kosong, isi kuota `0`, lalu klik **Publikasikan Slot**. Diharapkan muncul pesan di setiap kolom yang salah: "Kota atau negara tujuan wajib diisi.", "Tanggal tutup slot wajib diisi.", "Estimasi tanggal tiba wajib diisi.", dan "Jumlah kuota minimal 1.". Tidak ada slot baru di beranda.
+2. Isi tujuan dan estimasi tiba, batas waktu pemesanan dengan tanggal kemarin, dan kuota `5`. Diharapkan muncul "Tanggal tutup slot sudah terlewat.".
+3. Isi kuota `-1`, lalu `2.5`. Diharapkan muncul "Jumlah kuota minimal 1." dan "Jumlah kuota harus berupa angka bulat.".
+
+**Skenario Alternatif-1 (ubah slot)**
+
+1. Sebagai Penyedia, klik **Ubah Slot** pada kartu milik sendiri, misalnya slot Tokyo dari langkah AC-02.1.
+2. Isi kuota `3`. Diharapkan muncul "Kuota hanya bisa ditambah. Kuota saat ini 5.".
+3. Isi kuota `7`, lalu batas waktu yang lebih awal dari sebelumnya. Diharapkan muncul "Batas tutup hanya bisa diperpanjang.".
+4. Isi kuota `7` dan batas waktu yang lebih lama, lalu klik **Simpan Perubahan**. Diharapkan kembali ke beranda dengan "Sisa kuota: 7/7".
+5. Sebagai Pemesan, tombol **Ubah Slot** tidak tampil. Membuka `/slot/{id}/ubah` akan dialihkan ke beranda.
+6. Slot yang tanggal kepulangannya sudah lewat tidak dapat diubah. Ini diuji otomatis, karena membutuhkan tanggal yang sudah berlalu.
 
 ## Struktur folder
 
@@ -233,27 +265,24 @@ Buka dua jendela peramban (atau satu jendela biasa dan satu jendela samar) agar 
 │   └── cek-data-uji.ts      npm run db:cek
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx         beranda
+│   │   ├── page.tsx         beranda (daftar slot aktif)
+│   │   ├── kolom.tsx        komponen kolom formulir bersama
 │   │   ├── daftar/          UC-01: formulir, verifikasi OTP, server actions
-│   │   ├── masuk/           cara masuk sementara (A-34)
-│   │   ├── slot/            UC-02: formulir buka slot, detail, ubah slot, server actions
-│   │   ├── pesanan/         UC-03: daftar pesanan, detail pesanan, aksi konfirmasi, server actions
-│   │   ├── pembaru-otomatis.tsx  memuat ulang halaman tiap 3 detik (A-47)
-│   │   └── kolom-form.tsx   kolom formulir bersama
+│   │   ├── masuk/           masuk: kirim kode, verifikasi kode
+│   │   └── slot/            UC-02: buka slot, ubah slot
 │   └── lib/
 │       ├── db.ts            koneksi dan penerapan skema
 │       ├── waktu.ts         waktu dan tanggal dalam WIB
 │       ├── kode-otp.ts      hash kode OTP
-│       ├── slot-perjalanan.ts  logika UC-02 (publikasi, ubah, daftar slot)
-│       ├── pesanan.ts       logika UC-03 (konfirmasi, harga aktual, barang habis)
-│       ├── notifikasi.ts    pencatatan dan pengiriman push (A-45)
-│       ├── masuk.ts, sesi.ts   cara masuk sementara (A-34)
 │       ├── verifikasi-akun.ts   logika UC-01 (validasi, OTP, pembuatan akun)
+│       ├── masuk.ts         logika masuk dan sesi
+│       ├── slot.ts          logika UC-02 (buka, daftar aktif, ubah)
+│       ├── sesi-server.ts   pengguna yang sedang masuk (cookie)
 │       └── kirim-otp.ts     pengiriman OTP lokal (konsol)
 ├── tests/
-│   ├── verifikasi-akun.test.ts  pengujian UC-01 (npm test)
-│   ├── slot-perjalanan.test.ts  pengujian UC-02 (npm test)
-│   └── konfirmasi-ketersediaan.test.ts  pengujian UC-03 (npm test)
+│   ├── verifikasi-akun.test.ts  pengujian UC-01
+│   ├── masuk.test.ts            pengujian masuk
+│   └── slot.test.ts             pengujian UC-02
 ├── next.config.ts
 ├── postcss.config.mjs       Tailwind CSS
 └── tsconfig.json
@@ -261,7 +290,8 @@ Buka dua jendela peramban (atau satu jendela biasa dan satu jendela samar) agar 
 
 ## Batasan kerangka saat ini
 
-- Fitur slot, pesanan, status, ulasan, dan notifikasi belum dibangun. Pendaftaran akun (UC-01) sudah dibangun, tetapi belum ada layar masuk (A-01).
+- Fitur pesanan titipan, status, ulasan, dan notifikasi belum dibangun.
+- Cara masuk final belum diputuskan (A-01). Masuk dengan kode OTP sudah dibangun sementara (A-35), tetapi belum ada fitur keluar (A-36).
 - Acceptance criteria untuk NFR (AC-N01.1 sampai AC-N05.1) belum ditulis di SRS, sehingga belum ada data uji untuk NFR.
 - Gambar di `docs/gambar/` (diagram use case dan wireframe) belum ada di repositori ini.
 - Platform masih menunggu keputusan kelompok. Kerangka ini mengikuti `teknologi.md` (aplikasi web lokal). Lihat A-21.
@@ -272,6 +302,7 @@ Buka dua jendela peramban (atau satu jendela biasa dan satu jendela samar) agar 
 - Hash OTP di kerangka ini (SHA-256 tanpa garam) belum memenuhi NFR-01 untuk produksi. Lihat A-19.
 - Belum ada batas percobaan memasukkan kode OTP. Ini risiko keamanan yang perlu diputuskan sebelum produksi. Lihat A-31.
 - Berkas `.env.local` dan folder `data/` tidak ikut ke repositori (lihat `.gitignore`).
+- Sesi masuk disimpan di cookie tanpa flag `secure`, agar berjalan di http lokal. Aktifkan flag itu untuk produksi (A-36).
 
 ## Pemecahan masalah
 

@@ -2,7 +2,7 @@
 
 Aplikasi jasa titip antar mahasiswa di lingkungan Universitas Pertamina. Proyek mata kuliah Rekayasa Perangkat Lunak (RPL 52338), Kelompok 8.
 
-> **Status: kerangka proyek.** Fitur sesuai SRS belum dibangun. Saat ini aplikasi hanya menampilkan halaman beranda, tetapi database dan data uji sudah bisa disiapkan dan diperiksa.
+> **Status: kerangka proyek dengan UC-01 dan UC-02.** Pendaftaran akun (UC-01), masuk, dan pembukaan serta perubahan slot perjalanan (UC-02) sudah bisa dijalankan. Pesanan, status, ulasan, dan notifikasi belum dibangun.
 
 ## Dokumen acuan
 
@@ -41,7 +41,7 @@ npm run db:reset
 npm run dev
 ```
 
-Buka http://localhost:3000 di peramban. Halaman beranda menampilkan judul JustTIPer.
+Buka http://localhost:3000 di peramban. Beranda menampilkan slot perjalanan aktif. Pengguna yang belum masuk melihat tombol Masuk dan Daftar Akun Baru.
 
 Untuk menjalankan versi produksi di komputer sendiri:
 
@@ -62,6 +62,7 @@ Lalu buka http://localhost:3000 seperti sebelumnya. Hentikan server dengan `Ctrl
 | `npm run typecheck` | Memeriksa tipe TypeScript tanpa membuat berkas |
 | `npm run db:reset` | Membuat ulang database dari skema dan data uji. **Menghapus data lama.** |
 | `npm run db:cek` | Memeriksa data uji terhadap kondisi awal setiap AC |
+| `npm test` | Menjalankan seluruh pengujian otomatis (45 kasus) |
 
 Jalankan `npm run db:reset` hanya setelah server dihentikan, karena berkas database sedang dipakai ketika server berjalan.
 
@@ -76,7 +77,7 @@ Database disimpan di `data/justtiper.db`. Untuk mengubah lokasinya, salin `.env.
 | Tabel | Jumlah | Isi |
 | :--- | :---: | :--- |
 | pengguna | 3 | Satu Penyedia Jasa dan dua Pemesan, semuanya sudah terverifikasi |
-| pendaftaran_sementara | 1 | Satu calon pengguna yang menunggu OTP |
+| pendaftaran_sementara | 0 | Kosong. Pendaftaran dibuat saat UC-01 dijalankan |
 | slot_perjalanan | 3 | Tiga slot: dua ke Tokyo dan satu ke Seoul |
 | pesanan_titipan | 8 | ORD-101 sampai ORD-108 dengan berbagai status |
 | riwayat_status | 23 | Riwayat perubahan status setiap pesanan |
@@ -93,16 +94,16 @@ Semua tanggal dalam data uji dihitung dari hari saat `npm run db:reset` dijalank
 | 105225201 | Penyedia Jasa | Dewi Anggraini (fiktif). Pemilik ketiga slot. |
 | 105225202 | Pemesan | Rizky Pratama (fiktif). Pemesan ORD-101 sampai ORD-105. |
 | 105225203 | Pemesan | Salsa Maharani (fiktif). Pemesan ORD-106 sampai ORD-108. |
-| 105225009 | Calon pengguna | Belum terverifikasi. Hanya ada di pendaftaran, dengan kode OTP `123456`. |
+| 105225009 | Calon pengguna | Belum terdaftar. Dipakai untuk menguji UC-01 dari formulir kosong. |
 
 ### Pemetaan AC ke data uji
 
 | AC | Kondisi awal yang disiapkan | Data uji |
 | :--- | :--- | :--- |
-| AC-01.1 | Email kampus NIM 105225009 belum terdaftar | Pendaftaran sementara id 1, kode OTP `123456` |
+| AC-01.1 | NIM dan email 105225009 belum terdaftar | Tidak ada data. Mulai dari formulir kosong (lihat "Menguji UC-01"). |
 | AC-01.2 | Tidak perlu data. Gunakan email non-kampus, misalnya `pengguna@gmail.com` | - |
-| AC-02.1 | Penyedia Jasa terverifikasi | NIM 105225201 |
-| AC-02.2 | Penyedia Jasa terverifikasi | NIM 105225201 |
+| AC-02.1 | Penyedia Jasa sudah masuk (NIM 105225201). Formulir slot kosong. | Tidak ada data khusus. Gunakan tanggal yang belum lewat (A-17). |
+| AC-02.2 | Penyedia Jasa sudah masuk (NIM 105225201) | Tidak ada data khusus. Gunakan kuota 0 atau tanggal kemarin. |
 | AC-03.1 | Pesanan Dipesan pada slot milik Penyedia | ORD-101 |
 | AC-03.2 | Pesanan Dipesan yang akan dibatalkan | ORD-102. Pembatalan mengembalikan 1 kuota slot 1 (dari 3 menjadi 4). |
 | AC-04.1 | Slot Tokyo dengan sisa kuota 3 | Slot 1 (sisa 3 dari 5) |
@@ -119,8 +120,135 @@ Jalankan `npm run db:cek` untuk memastikan semua kondisi terpenuhi. Hasil yang b
 Catatan:
 
 - Tanggal contoh di AC (10 dan 15 Desember 2026) sudah lewat, jadi data uji memakai tanggal relatif. Lihat asumsi A-17.
-- Kode OTP `123456` hanya untuk data uji. Kerangka lokal belum mengirim email. Lihat A-19.
+- Tidak ada kode OTP di data uji. Kode dibuat saat UC-01 dijalankan dan dicetak di terminal server (A-19).
 - `npm run db:cek` memeriksa data, bukan perilaku aplikasi. Perilaku AC diuji setelah fiturnya dibangun.
+
+## UC-01: Memverifikasi Akun Mahasiswa
+
+Pendaftaran akun dengan NIM dan email kampus (UC-01, FR-01). Halaman yang tersedia:
+
+- `/daftar`: formulir pendaftaran (nama lengkap, NIM, nomor ponsel, email kampus).
+- `/daftar/verifikasi`: memasukkan kode OTP, dengan tombol Kirim Ulang Kode OTP.
+- Setelah kode benar, pengguna diarahkan ke beranda `/`.
+
+Pengiriman email belum disambungkan ke SMTP kampus. Karena itu kode OTP dicetak di terminal server, dengan format:
+
+```
+[OTP] Kode verifikasi untuk 105225009@student.universitaspertamina.ac.id: 931692
+```
+
+### Menguji otomatis
+
+```bash
+npm test
+```
+
+Perintah ini menjalankan 45 kasus: 17 untuk UC-01 (`tests/verifikasi-akun.test.ts`), 11 untuk masuk (`tests/masuk.test.ts`), dan 17 untuk UC-02 (`tests/slot.test.ts`). Setiap kasus diberi label AC atau skenario.
+
+### Menguji manual lewat browser
+
+Siapkan dulu:
+
+```bash
+npm run db:reset
+npm run dev
+```
+
+Lalu buka http://localhost:3000/daftar. Setiap AC diuji dengan langkah berikut.
+
+**AC-01.1 (skenario normal)**
+
+1. Isi formulir: nama lengkap `Calon Pengguna Uji`, NIM `105225009`, nomor ponsel `081200000009`, email kampus `105225009@student.universitaspertamina.ac.id`.
+2. Klik **Daftar**. Diharapkan halaman berpindah ke `/daftar/verifikasi`.
+3. Lihat terminal server dan catat kode dari baris `[OTP] ...`.
+4. Masukkan kode tersebut, lalu klik **Verifikasi**. Diharapkan halaman berpindah ke beranda `/`.
+5. Untuk memastikan akun tersimpan, isi ulang formulir dengan NIM `105225009`. Diharapkan muncul pesan "NIM ini sudah terdaftar."
+
+**AC-01.2 (email publik ditolak)**
+
+1. Isi formulir dengan data valid, tetapi email `pengguna@gmail.com`.
+2. Klik **Daftar**. Diharapkan muncul pesan "Wajib menggunakan email resmi civitas akademika kampus" di bawah kolom email. Halaman tetap di `/daftar`.
+3. Diharapkan tidak ada baris `[OTP]` baru di terminal.
+
+**Skenario Alternatif-1 (kirim ulang kode)**
+
+1. Dalam AC-01.1, setelah langkah 2, klik **Kirim Ulang Kode OTP**. Diharapkan muncul pesan "Kode OTP baru telah dikirim ke email kampus Anda" dan baris `[OTP]` baru tampil di terminal.
+2. Masukkan kode yang lama. Diharapkan muncul "Kode OTP tidak valid."
+3. Masukkan kode yang baru. Diharapkan verifikasi berhasil.
+
+**Skenario Tidak Normal-1 (kode salah)**
+
+1. Pada halaman verifikasi, masukkan `000000` (atau kode lain yang bukan kode yang benar).
+2. Diharapkan muncul "Kode OTP tidak valid." dan halaman tetap di `/daftar/verifikasi`.
+3. Akun belum dibuat. Buktinya, NIM tersebut masih bisa dipakai untuk mendaftar, dan halaman verifikasi masih menerima kode yang benar.
+
+**Kode kedaluwarsa (Skenario Alternatif-1)**
+
+1. Mulai pendaftaran, lalu tunggu lebih dari 10 menit tanpa memasukkan kode.
+2. Masukkan kode yang benar. Diharapkan muncul "Kode OTP sudah kedaluwarsa."
+3. Klik **Kirim Ulang Kode OTP**, lalu masukkan kode yang baru. Diharapkan verifikasi berhasil.
+
+**FR-01 (validasi dan duplikasi)**
+
+- NIM `10522500A` ditolak dengan pesan "NIM harus terdiri dari 9 digit angka."
+- NIM `105225201` (akun uji Penyedia Jasa) ditolak dengan pesan "NIM ini sudah terdaftar."
+- Email `105225201@student.universitaspertamina.ac.id` ditolak dengan pesan "Email ini sudah terdaftar."
+
+Setelah langkah AC-01.1 dijalankan, akun 105225009 sudah tersimpan. Untuk mengulang dari awal, jalankan `npm run db:reset`.
+
+## Masuk
+
+Masuk memakai kode OTP ke email kampus (A-01, A-35). Akun harus sudah terdaftar lewat UC-01.
+
+1. Buka `/masuk`, masukkan email kampus, lalu klik **Kirim Kode Masuk**.
+2. Kode dicetak di terminal server. Masukkan kode di halaman berikutnya, lalu klik **Masuk**.
+3. Beranda menampilkan nama dan NIM Anda. Sesi berlaku 24 jam (A-36).
+
+Akun uji untuk masuk: `105225201` (Penyedia Jasa, pemilik slot) dan `105225202` atau `105225203` (Pemesan). Belum ada fitur keluar. Untuk berpindah akun, hapus cookie `sesi` di peramban atau gunakan jendela penyamaran.
+
+## UC-02: Membuka Slot Perjalanan Jastip
+
+Fitur: membuka slot baru (`/slot/baru`), mengubah kuota atau batas tutup slot milik sendiri (`/slot/[id]/ubah`), dan daftar slot aktif di beranda. Tombol **+ Buka Slot** hanya tampil setelah masuk.
+
+### Menguji otomatis
+
+```bash
+npm test
+```
+
+Kasus UC-02 ada di `tests/slot.test.ts`. Kasus masuk ada di `tests/masuk.test.ts`.
+
+### Menguji manual lewat browser
+
+Siapkan dulu, lalu masuk sebagai Penyedia Jasa (NIM `105225201`):
+
+```bash
+npm run db:reset
+npm run dev
+```
+
+**AC-02.1 (publikasi slot)**
+
+1. Di beranda, klik **+ Buka Slot**.
+2. Isi kota atau negara tujuan `Tokyo, Jepang`, batas waktu pemesanan 7 hari dari hari ini, estimasi tanggal tiba 12 hari dari hari ini, dan jumlah kuota maksimal `5`.
+   AC-02.1 menyebut 10 dan 15 Desember 2026, tetapi tanggal itu sudah lewat. Gunakan tanggal yang belum lewat (A-17).
+3. Klik **Publikasikan Slot**. Diharapkan kembali ke beranda dan kartu "Tokyo, Jepang" tampil dengan "Sisa kuota: 5/5".
+4. Buka jendela penyamaran, lalu masuk sebagai Pemesan (NIM `105225202`). Diharapkan slot yang sama tampil di beranda dengan "Sisa kuota: 5/5".
+
+**AC-02.2 (formulir ditolak)**
+
+1. Buka **+ Buka Slot**. Biarkan tujuan dan kedua tanggal kosong, isi kuota `0`, lalu klik **Publikasikan Slot**. Diharapkan muncul pesan di setiap kolom yang salah: "Kota atau negara tujuan wajib diisi.", "Tanggal tutup slot wajib diisi.", "Estimasi tanggal tiba wajib diisi.", dan "Jumlah kuota minimal 1.". Tidak ada slot baru di beranda.
+2. Isi tujuan dan estimasi tiba, batas waktu pemesanan dengan tanggal kemarin, dan kuota `5`. Diharapkan muncul "Tanggal tutup slot sudah terlewat.".
+3. Isi kuota `-1`, lalu `2.5`. Diharapkan muncul "Jumlah kuota minimal 1." dan "Jumlah kuota harus berupa angka bulat.".
+
+**Skenario Alternatif-1 (ubah slot)**
+
+1. Sebagai Penyedia, klik **Ubah Slot** pada kartu milik sendiri, misalnya slot Tokyo dari langkah AC-02.1.
+2. Isi kuota `3`. Diharapkan muncul "Kuota hanya bisa ditambah. Kuota saat ini 5.".
+3. Isi kuota `7`, lalu batas waktu yang lebih awal dari sebelumnya. Diharapkan muncul "Batas tutup hanya bisa diperpanjang.".
+4. Isi kuota `7` dan batas waktu yang lebih lama, lalu klik **Simpan Perubahan**. Diharapkan kembali ke beranda dengan "Sisa kuota: 7/7".
+5. Sebagai Pemesan, tombol **Ubah Slot** tidak tampil. Membuka `/slot/{id}/ubah` akan dialihkan ke beranda.
+6. Slot yang tanggal kepulangannya sudah lewat tidak dapat diubah. Ini diuji otomatis, karena membutuhkan tanggal yang sudah berlalu.
 
 ## Struktur folder
 
@@ -136,11 +264,25 @@ Catatan:
 │   ├── reset-db.ts          npm run db:reset
 │   └── cek-data-uji.ts      npm run db:cek
 ├── src/
-│   ├── app/                 halaman Next.js (App Router)
+│   ├── app/
+│   │   ├── page.tsx         beranda (daftar slot aktif)
+│   │   ├── kolom.tsx        komponen kolom formulir bersama
+│   │   ├── daftar/          UC-01: formulir, verifikasi OTP, server actions
+│   │   ├── masuk/           masuk: kirim kode, verifikasi kode
+│   │   └── slot/            UC-02: buka slot, ubah slot
 │   └── lib/
 │       ├── db.ts            koneksi dan penerapan skema
 │       ├── waktu.ts         waktu dan tanggal dalam WIB
-│       └── kode-otp.ts      hash kode OTP
+│       ├── kode-otp.ts      hash kode OTP
+│       ├── verifikasi-akun.ts   logika UC-01 (validasi, OTP, pembuatan akun)
+│       ├── masuk.ts         logika masuk dan sesi
+│       ├── slot.ts          logika UC-02 (buka, daftar aktif, ubah)
+│       ├── sesi-server.ts   pengguna yang sedang masuk (cookie)
+│       └── kirim-otp.ts     pengiriman OTP lokal (konsol)
+├── tests/
+│   ├── verifikasi-akun.test.ts  pengujian UC-01
+│   ├── masuk.test.ts            pengujian masuk
+│   └── slot.test.ts             pengujian UC-02
 ├── next.config.ts
 ├── postcss.config.mjs       Tailwind CSS
 └── tsconfig.json
@@ -148,7 +290,8 @@ Catatan:
 
 ## Batasan kerangka saat ini
 
-- Fitur registrasi, slot, pesanan, status, ulasan, dan notifikasi belum dibangun.
+- Fitur pesanan titipan, status, ulasan, dan notifikasi belum dibangun.
+- Cara masuk final belum diputuskan (A-01). Masuk dengan kode OTP sudah dibangun sementara (A-35), tetapi belum ada fitur keluar (A-36).
 - Acceptance criteria untuk NFR (AC-N01.1 sampai AC-N05.1) belum ditulis di SRS, sehingga belum ada data uji untuk NFR.
 - Gambar di `docs/gambar/` (diagram use case dan wireframe) belum ada di repositori ini.
 - Platform masih menunggu keputusan kelompok. Kerangka ini mengikuti `teknologi.md` (aplikasi web lokal). Lihat A-21.
@@ -157,7 +300,9 @@ Catatan:
 
 - Jangan memakai data pribadi nyata di data uji. Lihat A-20.
 - Hash OTP di kerangka ini (SHA-256 tanpa garam) belum memenuhi NFR-01 untuk produksi. Lihat A-19.
+- Belum ada batas percobaan memasukkan kode OTP. Ini risiko keamanan yang perlu diputuskan sebelum produksi. Lihat A-31.
 - Berkas `.env.local` dan folder `data/` tidak ikut ke repositori (lihat `.gitignore`).
+- Sesi masuk disimpan di cookie tanpa flag `secure`, agar berjalan di http lokal. Aktifkan flag itu untuk produksi (A-36).
 
 ## Pemecahan masalah
 
@@ -165,5 +310,6 @@ Catatan:
 - **Error `ENOTFOUND` ke nodejs.org saat memasang better-sqlite3:** komputer tidak bisa mengunduh header Node.js. Arahkan `npm_config_nodedir` ke folder instalasi Node.js yang berisi `include/node`. Di Linux, biasanya `/usr`. Contoh: `npm_config_nodedir=/usr npm install`. Di Windows, gunakan folder instalasi Node.js (misalnya `C:\Program Files\nodejs`) dengan sintaks `set npm_config_nodedir=...`.
 - **Pesan "Database belum ada":** jalankan `npm run db:reset`.
 - **Port 3000 sudah dipakai:** jalankan `npm run dev -- -p 3001`.
-- **Kode OTP `123456` tidak lagi berlaku:** masa berlakunya 24 jam. Jalankan `npm run db:reset` untuk membuatnya berlaku lagi.
+- **Kode OTP tidak muncul:** lihat terminal tempat `npm run dev` atau `npm start` berjalan. Kode dicetak di sana (A-19).
+- **Ingin mengulang UC-01 dari awal:** jalankan `npm run db:reset`. Akun uji yang sudah dibuat akan hilang.
 - **npm memberi peringatan tentang versi Node.js:** pasang Node.js 22 atau lebih baru.
