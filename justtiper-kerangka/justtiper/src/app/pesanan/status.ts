@@ -10,3 +10,6 @@ export const STATUS_SETUJUI_AWAL: StatusSetujuiHarga = {};
 
 export type StatusCatatan = { galat?: GalatPengajuan; nilai?: { catatanKhusus: string } };
 export const STATUS_CATATAN_AWAL: StatusCatatan = {};
+
+export type StatusPerbarui = { galat?: string; berhasil?: { statusBaru: string } };
+export const STATUS_PERBARUI_AWAL: StatusPerbarui = {};

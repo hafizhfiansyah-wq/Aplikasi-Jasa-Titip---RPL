@@ -10,8 +10,9 @@ import {
   type HasilPesanan,
 } from "@/lib/pesanan";
 import { ubahCatatan } from "@/lib/pengajuan";
+import { majukanStatus } from "@/lib/pelacakan";
 import { getPenggunaSaatIni } from "@/lib/sesi-server";
-import type { StatusCatatan, StatusKonfirmasi, StatusSetujuiHarga } from "./status";
+import type { StatusCatatan, StatusKonfirmasi, StatusPerbarui, StatusSetujuiHarga } from "./status";
 
 function teks(formData: FormData, nama: string): string {
   const nilai = formData.get(nama);
@@ -74,4 +75,27 @@ export async function ubahCatatanAction(_status: StatusCatatan, formData: FormDa
     return { galat: hasil.galat, nilai: { catatanKhusus: catatan } };
   }
   redirect(`/pesanan/${id}`);
+}
+
+/**
+ * UC-05 Skenario Normal 1: Penyedia Jasa memajukan status ke tahap berikutnya.
+ * Tidak memakai redirect, agar klien bisa menampilkan galat koneksi dan memuat ulang data sendiri (Tidak Normal-1).
+ */
+export async function perbaruiStatusAction(_status: StatusPerbarui, formData: FormData): Promise<StatusPerbarui> {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) return { galat: "Sesi masuk berakhir. Masuk kembali." };
+
+  const id = Number(teks(formData, "pesananId"));
+  const dari = teks(formData, "dariStatus");
+  const ke = teks(formData, "keStatus");
+  if (!Number.isInteger(id) || id <= 0 || !dari || !ke) return { galat: "Permintaan tidak valid." };
+
+  let hasil;
+  try {
+    hasil = majukanStatus(getDb(), id, pengguna.id, dari, ke);
+  } catch {
+    return { galat: "Gagal memperbarui status. Status tetap seperti sebelumnya; coba lagi." };
+  }
+  if (!hasil.ok) return { galat: hasil.galat };
+  return { berhasil: { statusBaru: hasil.data.statusBaru } };
 }

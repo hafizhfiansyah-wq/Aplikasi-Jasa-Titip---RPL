@@ -6,6 +6,7 @@ import { ambilPesananPemesan, ambilPesananPenyedia, STATUS_DIPESAN } from "@/lib
 import { getPenggunaSaatIni } from "@/lib/sesi-server";
 import Segarkan from "./segarkan";
 import PanelCatatan from "./panel-catatan";
+import PanelStatus from "./panel-status";
 import PanelPemesan from "./panel-pemesan";
 import PanelPenyedia from "./panel-penyedia";
 
@@ -72,10 +73,11 @@ export default async function HalamanDetailPesanan({ params }: { params: Promise
         {!adalahPenyedia && pesanan.status === STATUS_DIPESAN && (
           <PanelCatatan pesananId={pesanan.id} catatanAwal={pesanan.catatanKhusus ?? ""} />
         )}
+        {adalahPenyedia && <PanelStatus pesananId={pesanan.id} status={pesanan.status} />}
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Riwayat status</h2>
+        <h2 className="text-lg font-semibold">Linimasa pelacakan</h2>
         <ul className="space-y-1 text-sm text-slate-700">
           {pesanan.riwayat.map((r, i) => (
             <li key={i}>{labelWaktu(r.waktu)}: {r.status}</li>
