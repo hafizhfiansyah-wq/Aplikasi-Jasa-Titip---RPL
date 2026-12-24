@@ -24,7 +24,7 @@ const PENGGUNA = [
 // Nilai `batas` dan `tiba` dalam hari dari sekarang. Sisa kuota = kuota_maks - pesanan aktif.
 const SLOT = [
   { id: 1, penyedia: 1, tujuan: "Tokyo, Jepang", batas: 7, tiba: 12, kuota: 5, sisa: 3, dibuat: -20 * MENIT_PER_HARI },
-  { id: 2, penyedia: 1, tujuan: "Seoul, Korea Selatan", batas: 10, tiba: 15, kuota: 5, sisa: 1, dibuat: -20 * MENIT_PER_HARI },
+  { id: 2, penyedia: 1, tujuan: "Seoul, Korea Selatan", batas: 10, tiba: 15, kuota: 6, sisa: 1, dibuat: -20 * MENIT_PER_HARI },
   { id: 3, penyedia: 1, tujuan: "Tokyo, Jepang", batas: 7, tiba: 12, kuota: 2, sisa: 0, dibuat: -4 * MENIT_PER_HARI },
 ];
 
@@ -97,6 +97,12 @@ const PESANAN: {
     deskripsi: "Ukuran A5, isi 100 lembar.", harga: 95000, catatan: null,
     cod: "Gedung Kuliah",
     riwayat: [["Dipesan", -3 * MENIT_PER_HARI], ["Stok Tersedia", -2 * MENIT_PER_HARI]],
+  },
+  {
+    id: 9, kode: "ORD-109", slot: 2, pemesan: 3, barang: "Sendal hotel",
+    deskripsi: "Ukuran 42, warna hitam.", harga: 150000, catatan: null,
+    cod: "Gedung Kuliah",
+    riwayat: [["Dipesan", -1 * MENIT_PER_HARI]],
   },
   {
     id: 8, kode: "ORD-108", slot: 2, pemesan: 3, barang: "Cokelat Tokyo Banana",

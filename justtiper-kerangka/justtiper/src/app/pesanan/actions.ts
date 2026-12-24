@@ -2,54 +2,76 @@
 
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
-import { konfirmasiTersedia, nyatakanBarangHabis, setujuiHargaAktual } from "@/lib/pesanan";
-import { penggunaSaatIni } from "@/lib/sesi";
-import type { StatusFormPesanan } from "./status";
+import {
+  barangHabis,
+  konfirmasiTersedia,
+  kirimHargaAktual,
+  setujuiHarga,
+  type HasilPesanan,
+} from "@/lib/pesanan";
+import { ubahCatatan } from "@/lib/pengajuan";
+import { getPenggunaSaatIni } from "@/lib/sesi-server";
+import type { StatusCatatan, StatusKonfirmasi, StatusSetujuiHarga } from "./status";
 
 function teks(formData: FormData, nama: string): string {
   const nilai = formData.get(nama);
   return typeof nilai === "string" ? nilai : "";
 }
 
-/** UC-03 Skenario Normal 1 (langkah 3 sampai 4) dan Alternatif-1 (langkah 1 sampai 2). */
-export async function konfirmasiTersediaAction(
-  kode: string,
-  _status: StatusFormPesanan,
-  formData: FormData,
-): Promise<StatusFormPesanan> {
-  const pengguna = await penggunaSaatIni();
-  if (!pengguna) redirect(`/masuk?lanjut=/pesanan/${kode}`);
+/** UC-03 Skenario Normal 1, Alternatif-1 langkah 1, dan Tidak Normal-1: aksi Penyedia Jasa pada pesanan. */
+export async function konfirmasiAction(_status: StatusKonfirmasi, formData: FormData): Promise<StatusKonfirmasi> {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) redirect("/masuk");
 
-  const catatan = teks(formData, "catatan");
-  const hasil = konfirmasiTersedia(getDb(), pengguna.id, kode, { catatan });
-  if (!hasil.ok) return { galat: hasil.galat, nilai: catatan };
+  const id = Number(teks(formData, "pesananId"));
+  if (!Number.isInteger(id) || id <= 0) redirect("/pesanan");
 
-  redirect(`/pesanan/${kode}?pesan=${hasil.data.hasil}`);
+  const nilai = { catatan: teks(formData, "catatan"), alasan: teks(formData, "alasan") };
+  const db = getDb();
+  const aksi = teks(formData, "aksi");
+
+  let hasil: HasilPesanan<{ kode: string }>;
+  if (aksi === "tersedia") hasil = konfirmasiTersedia(db, id, pengguna.id);
+  else if (aksi === "harga") hasil = kirimHargaAktual(db, id, pengguna.id, nilai.catatan);
+  else if (aksi === "habis") hasil = barangHabis(db, id, pengguna.id, nilai.alasan);
+  else redirect(`/pesanan/${id}`);
+
+  if (!hasil.ok) {
+    if (hasil.tidakDitemukan) redirect("/pesanan");
+    return { galat: hasil.galat, nilai };
+  }
+  redirect(`/pesanan/${id}`);
 }
 
-/** UC-03 Skenario Tidak Normal-1, AC-03.2. */
-export async function barangHabisAction(
-  kode: string,
-  _status: StatusFormPesanan,
-  formData: FormData,
-): Promise<StatusFormPesanan> {
-  const pengguna = await penggunaSaatIni();
-  if (!pengguna) redirect(`/masuk?lanjut=/pesanan/${kode}`);
+/** UC-03 Skenario Alternatif-1 langkah 3: Pemesan menyetujui harga aktual. */
+export async function setujuiHargaAction(_status: StatusSetujuiHarga, formData: FormData): Promise<StatusSetujuiHarga> {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) redirect("/masuk");
 
-  const alasan = teks(formData, "alasan");
-  const hasil = nyatakanBarangHabis(getDb(), pengguna.id, kode, { alasan });
-  if (!hasil.ok) return { galat: hasil.galat, nilai: alasan };
+  const id = Number(teks(formData, "pesananId"));
+  if (!Number.isInteger(id) || id <= 0) redirect("/pesanan");
 
-  redirect(`/pesanan/${kode}?pesan=habis`);
+  const hasil = setujuiHarga(getDb(), id, pengguna.id);
+  if (!hasil.ok) {
+    if (hasil.tidakDitemukan) redirect("/pesanan");
+    return { galat: hasil.galat };
+  }
+  redirect(`/pesanan/${id}`);
 }
 
-/** UC-03 Skenario Alternatif-1 langkah 3 sampai 4: Pemesan menyetujui harga aktual. */
-export async function setujuiHargaAction(kode: string): Promise<StatusFormPesanan> {
-  const pengguna = await penggunaSaatIni();
-  if (!pengguna) redirect(`/masuk?lanjut=/pesanan/${kode}`);
+/** UC-04 Skenario Alternatif-1: Pemesan mengubah catatan khusus selama pesanan masih Dipesan. */
+export async function ubahCatatanAction(_status: StatusCatatan, formData: FormData): Promise<StatusCatatan> {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) redirect("/masuk");
 
-  const hasil = setujuiHargaAktual(getDb(), pengguna.id, kode);
-  if (!hasil.ok) return { galat: hasil.galat };
+  const id = Number(teks(formData, "pesananId"));
+  if (!Number.isInteger(id) || id <= 0) redirect("/pesanan");
 
-  redirect(`/pesanan/${kode}?pesan=disetujui`);
+  const catatan = teks(formData, "catatanKhusus");
+  const hasil = ubahCatatan(getDb(), id, pengguna.id, catatan);
+  if (!hasil.ok) {
+    if (hasil.tidakDitemukan) redirect("/pesanan");
+    return { galat: hasil.galat, nilai: { catatanKhusus: catatan } };
+  }
+  redirect(`/pesanan/${id}`);
 }

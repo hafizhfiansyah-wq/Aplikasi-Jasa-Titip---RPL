@@ -1,68 +1,44 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
-import { penggunaSaatIni } from "@/lib/sesi";
-import { ambilSlotDenganPenyedia, formatTanggal, slotMasihAktif } from "@/lib/slot-perjalanan";
+import { getPenggunaSaatIni } from "@/lib/sesi-server";
+import { ambilSlotDetail, bisaDititipi } from "@/lib/slot";
+import { tanggalIndonesia } from "@/lib/waktu";
 
-export default async function HalamanDetailSlot({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ diubah?: string }>;
-}) {
-  const { id: idMentah } = await params;
-  const id = Number(idMentah);
-  if (!Number.isInteger(id) || id <= 0) notFound();
+/** Detail slot perjalanan (UC-04, AC-04.2). Tombol Titip Barang tidak aktif jika kuota penuh. */
+export default async function HalamanDetailSlot({ params }: { params: Promise<{ id: string }> }) {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) redirect("/masuk");
 
-  const slot = ambilSlotDenganPenyedia(getDb(), id);
-  if (!slot) notFound();
+  const { id } = await params;
+  const slotId = Number(id);
+  const slot = Number.isInteger(slotId) ? ambilSlotDetail(getDb(), slotId) : null;
+  if (!slot) redirect("/");
 
-  const pengguna = await penggunaSaatIni();
-  const { diubah } = await searchParams;
-  const aktif = slotMasihAktif(slot);
-  const milikSendiri = pengguna?.id === slot.penyediaId;
-
+  const cek = bisaDititipi(slot, new Date());
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-6 py-12">
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-6 py-10">
+      <Link href="/" className="text-sm underline">Kembali ke beranda</Link>
       <div className="space-y-2">
-        <Link href="/" className="text-sm text-slate-600 underline">Kembali ke beranda</Link>
         <h1 className="text-2xl font-semibold">{slot.tujuan}</h1>
-        {!aktif && (
-          <p className="inline-block rounded-md bg-slate-200 px-2 py-1 text-sm font-medium text-slate-700">Ditutup</p>
-        )}
+        <p className="text-sm text-slate-700">Penyedia: {slot.namaPenyedia} (NIM {slot.nimPenyedia})</p>
+        <p className="text-sm text-slate-700">Sisa kuota: {slot.sisaKuota}/{slot.kuotaMaks}</p>
+        <p className="text-sm text-slate-700">Batas tutup: {tanggalIndonesia(slot.batasTutup)}</p>
+        <p className="text-sm text-slate-700">Estimasi tiba di kampus: {tanggalIndonesia(slot.estimasiTiba)}</p>
       </div>
 
-      {diubah === "1" && (
-        <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          Slot perjalanan berhasil diperbarui.
-        </p>
+      {cek.label && (
+        <p className="w-fit rounded-md bg-red-50 px-3 py-1 text-sm font-medium text-red-700">{cek.label}</p>
       )}
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-        <dt className="text-slate-500">Sisa kuota</dt>
-        <dd className="font-medium">{slot.sisaKuota}/{slot.kuotaMaks}</dd>
-        <dt className="text-slate-500">Batas waktu pemesanan</dt>
-        <dd>{formatTanggal(slot.batasTutup)}</dd>
-        <dt className="text-slate-500">Estimasi tiba di kampus</dt>
-        <dd>{formatTanggal(slot.estimasiTiba)}</dd>
-        <dt className="text-slate-500">Penyedia Jasa</dt>
-        <dd>{slot.penyediaNama} ({slot.penyediaNim})</dd>
-        <dt className="text-slate-500">Rating</dt>
-        <dd>
-          {slot.ratingRata === null
-            ? "Belum ada ulasan"
-            : `${slot.ratingRata.toFixed(1).replace(".", ",")} dari ${slot.jumlahUlasan} ulasan`}
-        </dd>
-      </dl>
-
-      {milikSendiri && aktif && (
-        <Link
-          href={`/slot/${slot.id}/ubah`}
-          className="w-fit rounded-md border border-slate-900 px-4 py-2 font-medium text-slate-900"
-        >
-          Ubah Slot
+      {cek.bisa ? (
+        <Link href={`/slot/${slot.id}/titip`} className="w-fit rounded-md bg-slate-900 px-4 py-2 font-medium text-white">
+          Titip Barang
         </Link>
+      ) : (
+        <button type="button" disabled className="w-fit rounded-md bg-slate-300 px-4 py-2 font-medium text-white">
+          Titip Barang
+        </button>
       )}
     </main>
   );

@@ -1,47 +1,36 @@
 "use client";
 
 import { useActionState } from "react";
-import KolomForm from "@/app/kolom-form";
-import { ubahSlotAction } from "../../actions";
-import { STATUS_UBAH_SLOT_AWAL } from "../../status";
+import { ubahSlotAction } from "@/app/slot/actions";
+import { STATUS_UBAH_SLOT_AWAL } from "@/app/slot/status";
+import { Kolom } from "@/app/kolom";
+import type { SlotAktif } from "@/lib/slot";
 
-type Props = {
-  slotId: number;
-  tujuan: string;
-  estimasiTiba: string;
-  estimasiTibaTeks: string;
-  batasTutup: string;
-  kuotaMaks: number;
-  sisaKuota: number;
-};
-
-export default function FormUbahSlot(p: Props) {
-  const [status, aksi, sedangKirim] = useActionState(ubahSlotAction.bind(null, p.slotId), STATUS_UBAH_SLOT_AWAL);
+export default function FormUbahSlot({ slot }: { slot: SlotAktif }) {
+  const [status, aksi, sedangKirim] = useActionState(ubahSlotAction, STATUS_UBAH_SLOT_AWAL);
+  const nilai = status.nilai;
   const galat = status.galat ?? {};
 
   return (
     <form action={aksi} className="space-y-4" noValidate>
-      <KolomForm label="Tujuan" name="tujuanTampil" value={p.tujuan} disabled readOnly />
-      <KolomForm label="Estimasi tanggal tiba" name="estimasiTibaTampil" value={p.estimasiTibaTeks} disabled readOnly />
-      <KolomForm
-        label="Batas waktu pemesanan"
+      <input type="hidden" name="slotId" value={slot.id} />
+      <Kolom
+        label="Jumlah kuota (hanya bisa ditambah)"
+        name="kuotaMaks"
+        type="number"
+        min={slot.kuotaMaks}
+        step={1}
+        defaultValue={nilai?.kuotaMaks ?? String(slot.kuotaMaks)}
+        galat={galat.kuotaMaks}
+      />
+      <Kolom
+        label="Batas waktu pemesanan (hanya bisa diperpanjang)"
         name="batasTutup"
         type="date"
-        defaultValue={status.nilai?.batasTutup ?? p.batasTutup}
+        defaultValue={nilai?.batasTutup ?? slot.batasTutup}
         galat={galat.batasTutup}
-        bantuan={`Hanya bisa diperpanjang, paling lambat ${p.estimasiTibaTeks}.`}
       />
-      <KolomForm
-        label="Jumlah kuota maksimal"
-        name="kuota"
-        inputMode="numeric"
-        defaultValue={status.nilai?.kuota ?? String(p.kuotaMaks)}
-        galat={galat.kuota}
-        bantuan={`Hanya bisa ditambah. Kuota saat ini ${p.kuotaMaks}, sisa ${p.sisaKuota}.`}
-      />
-
       {galat.umum && <p role="alert" className="text-sm text-red-600">{galat.umum}</p>}
-
       <button
         type="submit"
         disabled={sedangKirim}

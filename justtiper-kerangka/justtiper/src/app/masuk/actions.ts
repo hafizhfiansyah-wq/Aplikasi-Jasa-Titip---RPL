@@ -3,34 +3,59 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
-import { masukDenganNim } from "@/lib/masuk";
-import { NAMA_COOKIE_SESI } from "@/lib/sesi";
-import type { StatusMasuk } from "./status";
+import { kirimKodeOtp } from "@/lib/kirim-otp";
+import { mulaiMasuk, verifikasiMasuk } from "@/lib/masuk";
+import { NAMA_COOKIE_MASUK, NAMA_COOKIE_SESI } from "@/lib/sesi-server";
+import type { StatusMasuk, StatusVerifikasiMasuk } from "./status";
 
-const MASA_SESI_DETIK = 60 * 60 * 8;
+const MASA_COOKIE_MASUK_DETIK = 15 * 60;
+const MASA_COOKIE_SESI_DETIK = 24 * 60 * 60;
 
-/** Hanya mengizinkan jalur di dalam aplikasi sebagai tujuan setelah masuk. */
-function tujuanAman(nilai: FormDataEntryValue | null): string {
-  return typeof nilai === "string" && /^\/(?!\/)/.test(nilai) ? nilai : "/";
+function teks(formData: FormData, nama: string): string {
+  const nilai = formData.get(nama);
+  return typeof nilai === "string" ? nilai : "";
 }
 
+/** Masuk langkah 1: kirim kode OTP ke email kampus yang sudah terdaftar. */
 export async function masukAction(_status: StatusMasuk, formData: FormData): Promise<StatusMasuk> {
-  const nimMentah = formData.get("nim");
-  const nim = typeof nimMentah === "string" ? nimMentah : "";
+  const email = teks(formData, "emailKampus");
+  const hasil = await mulaiMasuk(getDb(), email, { kirimOtp: kirimKodeOtp });
+  if (!hasil.ok) return { galat: hasil.galat, nilai: { emailKampus: email } };
 
-  const hasil = masukDenganNim(getDb(), nim);
-  if (!hasil.ok) return { galat: hasil.galat, nim };
-
-  (await cookies()).set(NAMA_COOKIE_SESI, String(hasil.data.id), {
+  (await cookies()).set(NAMA_COOKIE_MASUK, String(hasil.data.kodeMasukId), {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    maxAge: MASA_SESI_DETIK,
+    maxAge: MASA_COOKIE_MASUK_DETIK,
   });
-  redirect(tujuanAman(formData.get("lanjut")));
+  redirect("/masuk/verifikasi");
 }
 
-export async function keluarAction(): Promise<void> {
-  (await cookies()).delete(NAMA_COOKIE_SESI);
+/** Masuk langkah 2: memeriksa kode OTP lalu membuat sesi. */
+export async function verifikasiMasukAction(
+  _status: StatusVerifikasiMasuk,
+  formData: FormData,
+): Promise<StatusVerifikasiMasuk> {
+  const nilai = (await cookies()).get(NAMA_COOKIE_MASUK)?.value;
+  const id = Number(nilai);
+  if (!nilai || !Number.isInteger(id) || id <= 0) redirect("/masuk");
+
+  const hasil = verifikasiMasuk(getDb(), id, teks(formData, "kodeOtp"), new Date());
+  if (!hasil.ok) {
+    if (hasil.prosesHilang) {
+      (await cookies()).delete(NAMA_COOKIE_MASUK);
+      redirect("/masuk");
+    }
+    return { galat: hasil.galat };
+  }
+
+  const penyimpan = await cookies();
+  penyimpan.delete(NAMA_COOKIE_MASUK);
+  penyimpan.set(NAMA_COOKIE_SESI, hasil.data.token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: MASA_COOKIE_SESI_DETIK,
+  });
   redirect("/");
 }

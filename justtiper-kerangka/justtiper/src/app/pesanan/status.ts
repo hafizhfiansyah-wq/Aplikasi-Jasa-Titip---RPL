@@ -1,8 +1,12 @@
 import type { GalatPesanan } from "@/lib/pesanan";
+import type { GalatPengajuan } from "@/lib/pengajuan";
 
-export type StatusFormPesanan = {
-  galat?: GalatPesanan;
-  nilai?: string;
-};
+export type NilaiKonfirmasi = { catatan: string; alasan: string };
+export type StatusKonfirmasi = { galat?: GalatPesanan; nilai?: NilaiKonfirmasi };
+export const STATUS_KONFIRMASI_AWAL: StatusKonfirmasi = {};
 
-export const STATUS_FORM_PESANAN_AWAL: StatusFormPesanan = {};
+export type StatusSetujuiHarga = { galat?: GalatPesanan };
+export const STATUS_SETUJUI_AWAL: StatusSetujuiHarga = {};
+
+export type StatusCatatan = { galat?: GalatPengajuan; nilai?: { catatanKhusus: string } };
+export const STATUS_CATATAN_AWAL: StatusCatatan = {};

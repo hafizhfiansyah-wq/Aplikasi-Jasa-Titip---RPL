@@ -48,6 +48,11 @@ export function validasiPendaftaran(data: DataPendaftaran): Galat | null {
   return Object.keys(galat).length > 0 ? galat : null;
 }
 
+/** Apakah email berdomain mahasiswa kampus (A-22). */
+export function apakahEmailKampus(email: string): boolean {
+  return REGEX_EMAIL.test(email);
+}
+
 /** Membuat kode OTP enam digit (A-19 untuk cara pengirimannya). */
 export function buatKodeOtp(): string {
   return String(randomInt(0, 1_000_000)).padStart(6, "0");
@@ -151,7 +156,8 @@ export async function kirimUlangOtp(
   return { ok: true, data: { emailKampus: baris.email_kampus } };
 }
 
-function kodeCocok(kodeMasukan: string, hashTersimpan: string): boolean {
+/** Membandingkan kode masukan dengan hash tersimpan secara aman terhadap serangan waktu. */
+export function kodeCocok(kodeMasukan: string, hashTersimpan: string): boolean {
   const a = Buffer.from(hashKodeOtp(kodeMasukan), "hex");
   const b = Buffer.from(hashTersimpan, "hex");
   return a.length === b.length && timingSafeEqual(a, b);

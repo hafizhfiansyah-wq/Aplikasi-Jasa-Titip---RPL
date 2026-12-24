@@ -2,7 +2,7 @@
 
 Aplikasi jasa titip antar mahasiswa di lingkungan Universitas Pertamina. Proyek mata kuliah Rekayasa Perangkat Lunak (RPL 52338), Kelompok 8.
 
-> **Status: kerangka proyek dengan UC-01 dan UC-02.** Pendaftaran akun (UC-01), masuk, dan pembukaan serta perubahan slot perjalanan (UC-02) sudah bisa dijalankan. Pesanan, status, ulasan, dan notifikasi belum dibangun.
+> **Status: kerangka proyek dengan UC-01 sampai UC-04.** Pendaftaran akun, masuk, pembukaan dan perubahan slot, konfirmasi ketersediaan barang, serta pengajuan pesanan titipan sudah bisa dijalankan. Pelacakan status lanjutan (UC-05) dan ulasan (UC-06) belum dibangun.
 
 ## Dokumen acuan
 
@@ -11,7 +11,7 @@ Kebutuhan dan keputusan proyek ada di folder `docs/`:
 - `srs_justtiper_v1_0.md`: spesifikasi kebutuhan. Ini sumber kebutuhan tunggal.
 - `teknologi.md`: platform dan teknologi yang dipakai.
 - `model-data.md`: entitas, atribut, dan relasi data.
-- `asumsi.md`: asumsi yang diambil ketika SRS tidak mengatur sesuatu, beserta ID kebutuhan terkait.
+- `asumsi-ai.md`: asumsi yang diambil ketika SRS tidak mengatur sesuatu, beserta ID kebutuhan terkait.
 
 ## Prasyarat
 
@@ -62,7 +62,7 @@ Lalu buka http://localhost:3000 seperti sebelumnya. Hentikan server dengan `Ctrl
 | `npm run typecheck` | Memeriksa tipe TypeScript tanpa membuat berkas |
 | `npm run db:reset` | Membuat ulang database dari skema dan data uji. **Menghapus data lama.** |
 | `npm run db:cek` | Memeriksa data uji terhadap kondisi awal setiap AC |
-| `npm test` | Menjalankan seluruh pengujian otomatis (45 kasus) |
+| `npm test` | Menjalankan seluruh pengujian otomatis (84 kasus) |
 
 Jalankan `npm run db:reset` hanya setelah server dihentikan, karena berkas database sedang dipakai ketika server berjalan.
 
@@ -79,11 +79,11 @@ Database disimpan di `data/justtiper.db`. Untuk mengubah lokasinya, salin `.env.
 | pengguna | 3 | Satu Penyedia Jasa dan dua Pemesan, semuanya sudah terverifikasi |
 | pendaftaran_sementara | 0 | Kosong. Pendaftaran dibuat saat UC-01 dijalankan |
 | slot_perjalanan | 3 | Tiga slot: dua ke Tokyo dan satu ke Seoul |
-| pesanan_titipan | 8 | ORD-101 sampai ORD-108 dengan berbagai status |
-| riwayat_status | 23 | Riwayat perubahan status setiap pesanan |
+| pesanan_titipan | 9 | ORD-101 sampai ORD-109 dengan berbagai status |
+| riwayat_status | 24 | Riwayat perubahan status setiap pesanan |
 | ulasan | 1 | Satu ulasan bintang 4 untuk ORD-108 |
 | perangkat_pengguna | 2 | Token push untuk Penyedia dan satu Pemesan |
-| notifikasi_terkirim | 0 | Kosong; akan terisi saat fitur notifikasi berjalan |
+| notifikasi_terkirim | 0 | Kosong di awal; terisi saat UC-03 atau fitur notifikasi lain berjalan |
 
 Semua tanggal dalam data uji dihitung dari hari saat `npm run db:reset` dijalankan.
 
@@ -104,6 +104,12 @@ Semua tanggal dalam data uji dihitung dari hari saat `npm run db:reset` dijalank
 | AC-01.2 | Tidak perlu data. Gunakan email non-kampus, misalnya `pengguna@gmail.com` | - |
 | AC-02.1 | Penyedia Jasa sudah masuk (NIM 105225201). Formulir slot kosong. | Tidak ada data khusus. Gunakan tanggal yang belum lewat (A-17). |
 | AC-02.2 | Penyedia Jasa sudah masuk (NIM 105225201) | Tidak ada data khusus. Gunakan kuota 0 atau tanggal kemarin. |
+| AC-03.1 | Pesanan ORD-101 berstatus Dipesan pada slot milik Penyedia | ORD-101 (Pemesan NIM 105225202). Setelah diuji, statusnya Stok Tersedia. |
+| AC-03.2 | Pesanan ORD-102 berstatus Dipesan yang akan dibatalkan | ORD-102 (Pemesan NIM 105225202). Pembatalan mengembalikan 1 kuota slot 1 (dari 3 menjadi 4). |
+| UC-03 Alt-1 | Pesanan ORD-109 berstatus Dipesan untuk uji harga aktual | ORD-109 (Pemesan NIM 105225203). |
+| AC-04.1 | Slot Tokyo aktif dengan sisa kuota 3 (slot 1). Pemesan NIM 105225202. | Tidak ada pesanan uji. Formulir diisi sendiri. Sisa kuota menjadi 2. |
+| AC-04.2 | Slot Tokyo dengan sisa kuota 0 (slot 3) | Gunakan slot 3, bukan slot 1. |
+| AC-06.1 | Slot aktif dengan sisa kuota (slot 1) | Pilih titik COD Perpustakaan Pusat pada formulir. |
 | AC-03.1 | Pesanan Dipesan pada slot milik Penyedia | ORD-101 |
 | AC-03.2 | Pesanan Dipesan yang akan dibatalkan | ORD-102. Pembatalan mengembalikan 1 kuota slot 1 (dari 3 menjadi 4). |
 | AC-04.1 | Slot Tokyo dengan sisa kuota 3 | Slot 1 (sisa 3 dari 5) |
@@ -143,7 +149,7 @@ Pengiriman email belum disambungkan ke SMTP kampus. Karena itu kode OTP dicetak 
 npm test
 ```
 
-Perintah ini menjalankan 45 kasus: 17 untuk UC-01 (`tests/verifikasi-akun.test.ts`), 11 untuk masuk (`tests/masuk.test.ts`), dan 17 untuk UC-02 (`tests/slot.test.ts`). Setiap kasus diberi label AC atau skenario.
+Perintah ini menjalankan 84 kasus: 17 untuk UC-01 (`tests/verifikasi-akun.test.ts`), 11 untuk masuk (`tests/masuk.test.ts`), 17 untuk UC-02 (`tests/slot.test.ts`), 16 untuk UC-03 (`tests/pesanan.test.ts`), dan 23 untuk UC-04 (`tests/pengajuan.test.ts`). Setiap kasus diberi label AC atau skenario.
 
 ### Menguji manual lewat browser
 
@@ -250,6 +256,98 @@ npm run dev
 5. Sebagai Pemesan, tombol **Ubah Slot** tidak tampil. Membuka `/slot/{id}/ubah` akan dialihkan ke beranda.
 6. Slot yang tanggal kepulangannya sudah lewat tidak dapat diubah. Ini diuji otomatis, karena membutuhkan tanggal yang sudah berlalu.
 
+## UC-03: Mengonfirmasi Ketersediaan Barang
+
+Penyedia Jasa membuka detail pesanan di `/pesanan`, lalu memilih salah satu aksi: **Konfirmasi Tersedia**, **Kirim Harga Aktual** (Alt-1), atau **Barang Habis / Tidak Tersedia**. Pemesan melihat status di halaman detail yang dimuat ulang setiap 5 detik (A-47). Jika ada harga aktual, Pemesan menyetujuinya dari halaman yang sama.
+
+### Menguji otomatis
+
+```bash
+npm test
+```
+
+Kasus UC-03 ada di `tests/pesanan.test.ts` (16 kasus).
+
+### Menguji manual lewat browser
+
+Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Penyedia Jasa `105225201`, Pemesan `105225202` (ORD-101 dan ORD-102), dan Pemesan `105225203` (ORD-109). Setiap aksi mengubah status pesanan, jadi jalankan ulang `npm run db:reset` sebelum mengulang uji.
+
+**AC-03.1 (Konfirmasi Tersedia)**
+
+1. Masuk sebagai Penyedia Jasa, buka **Pesanan**, lalu pilih ORD-101 yang berstatus Dipesan.
+2. Klik **Konfirmasi Tersedia**. Diharapkan kembali ke halaman detail dengan "Status: Stok Tersedia", riwayat bertambah, dan tombol aksi hilang.
+3. Buka jendela penyamaran, masuk sebagai Pemesan `105225202`, lalu buka ORD-101 dari **Pesanan**. Diharapkan "Status: Stok Tersedia" tampil. Halaman dimuat ulang setiap 5 detik, jadi status baru muncul tanpa muat ulang manual.
+4. Lihat terminal server. Diharapkan ada baris `[PUSH] Untuk pengguna ...` yang menyebut barang tersedia.
+
+**AC-03.2 (Barang Habis / Tidak Tersedia)**
+
+1. Sebagai Penyedia Jasa, buka ORD-102. Biarkan kolom **Alasan singkat** kosong, lalu klik **Barang Habis / Tidak Tersedia**. Diharapkan muncul "Alasan singkat wajib diisi." dan status tetap Dipesan.
+2. Isi alasan, misalnya "Stok kosong di rak", lalu klik **Barang Habis / Tidak Tersedia** lagi. Diharapkan status menjadi "Dibatalkan (Stok Habis)" dan alasannya tampil.
+3. Di beranda, sisa kuota slot Tokyo naik dari 3/5 menjadi 4/5.
+4. Sebagai Pemesan `105225202`, buka ORD-102. Diharapkan status dan alasan pembatalan tampil.
+
+**UC-03 Alt-1 (harga aktual berbeda)**
+
+1. Sebagai Penyedia Jasa, buka ORD-109. Biarkan **Harga aktual** kosong, lalu klik **Kirim Harga Aktual**. Diharapkan muncul "Harga aktual wajib diisi.".
+2. Isi `Rp 155.000`, lalu klik **Kirim Harga Aktual**. Diharapkan status tetap Dipesan, dan catatan konfirmasi tampil.
+3. Sebagai Pemesan `105225203`, buka ORD-109. Diharapkan usulan harga dan tombol **Setujui Harga** tampil.
+4. Klik **Setujui Harga**. Diharapkan status menjadi "Stok Tersedia", dan harga yang disepakati tetap tercatat.
+
+**UC-03 Tidak Normal-1 (barang habis)** sama dengan langkah AC-03.2 di atas.
+
+Pemesan yang bukan pemilik pesanan dialihkan ke **Pesanan** jika mencoba membuka detailnya. Ini diuji otomatis.
+
+## UC-04: Mengajukan Pesanan Titipan
+
+Pemesan memilih slot aktif, menekan **Titip Barang**, lalu mengisi formulir: nama barang, deskripsi, estimasi harga, foto JPG (opsional), catatan khusus (opsional), dan titik COD kampus. Setelah dikirim, pesanan berstatus Dipesan, sisa kuota slot berkurang 1, dan Penyedia Jasa mendapat notifikasi. Selama pesanan masih Dipesan, Pemesan dapat mengubah catatan khusus.
+
+### Menguji otomatis
+
+```bash
+npm test
+```
+
+Kasus UC-04 ada di `tests/pengajuan.test.ts` (23 kasus), termasuk pengujian atomik: jika penyimpanan foto gagal, pengurangan kuota ikut dibatalkan.
+
+### Menguji manual lewat browser
+
+Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`, dan Penyedia Jasa `105225201`. Data uji menyediakan slot Tokyo dengan sisa 3/5 (slot 1), slot Tokyo penuh 0/2 (slot 3), dan slot Seoul dengan sisa 1/6 (slot 2).
+
+**AC-04.1 (pengajuan berhasil)**
+
+1. Masuk sebagai Pemesan `105225202`. Di beranda, klik **Titip Barang** pada kartu Tokyo dengan sisa 3/5.
+2. Isi nama barang `Keripik rumput laut`, deskripsi `Varian pedas, ukuran besar`, estimasi harga `350000`, catatan khusus `Ukuran L`, dan titik COD `Perpustakaan Pusat`. Pilih foto JPG kecil (maksimal 5 MB), lalu klik **Kirim Pengajuan Titipan**.
+3. Diharapkan muncul halaman detail pesanan `ORD-110` dengan status Dipesan dan foto. Di beranda, sisa kuota Tokyo menjadi 2/5.
+4. Masuk sebagai Penyedia Jasa `105225201`, lalu buka **Pesanan**. `ORD-110` harus muncul di daftar pesanan masuk. Terminal server menampilkan `[PUSH] ...` untuk pesanan baru.
+
+**AC-04.2 (kuota penuh)**
+
+1. Di beranda, klik **Titip Barang** pada kartu Tokyo dengan sisa 0/2.
+2. Diharapkan halaman detail slot menampilkan label **Kuota Penuh**, dan tombol **Titip Barang** tidak aktif.
+3. Membuka `/slot/3/titip` langsung akan dialihkan kembali ke halaman detail slot.
+
+**AC-06.1 (lokasi COD)**
+
+1. Pada formulir, pilih titik COD `Perpustakaan Pusat`, lalu kirim (seperti langkah AC-04.1).
+2. Diharapkan detail pesanan Pemesan menampilkan "Titik COD: Perpustakaan Pusat". Penyedia Jasa melihat lokasi yang sama di halaman detail pesanan.
+
+**Skenario Alternatif-1 (ubah catatan)**
+
+1. Buka pesanan berstatus Dipesan milik Anda. Klik **Ubah Catatan**, ubah teks, lalu klik **Simpan Catatan**.
+2. Diharapkan catatan khusus berubah. Setelah Penyedia Jasa mengonfirmasi tersedia (UC-03), tombol **Ubah Catatan** tidak lagi tampil.
+
+**Skenario Tidak Normal-1 (kuota habis saat pengajuan)**
+
+1. Buka formulir **Titip Barang** untuk slot Seoul (sisa 1/6), lalu biarkan halaman itu terbuka.
+2. Di jendela lain, kirim pengajuan untuk slot Seoul. Kuota terakhir kini habis.
+3. Kembali ke formulir pertama dan kirim. Diharapkan kembali ke beranda dengan pesan "Maaf, kuota slot perjalanan ini baru saja penuh", dan tidak ada pesanan baru.
+
+**Validasi formulir**
+
+- Kosongkan nama barang, lalu kirim. Diharapkan muncul pesan di kolom yang kosong.
+- Pilih berkas PNG sebagai foto. Diharapkan muncul "Foto harus berformat JPG.". Pilih ulang foto JPG setelah itu.
+- Isi estimasi harga dengan `0` atau `abc`. Diharapkan muncul pesan validasi estimasi.
+
 ## Struktur folder
 
 ```
@@ -269,7 +367,9 @@ npm run dev
 │   │   ├── kolom.tsx        komponen kolom formulir bersama
 │   │   ├── daftar/          UC-01: formulir, verifikasi OTP, server actions
 │   │   ├── masuk/           masuk: kirim kode, verifikasi kode
-│   │   └── slot/            UC-02: buka slot, ubah slot
+│   │   ├── slot/            UC-02: buka slot, ubah slot
+│   │   ├── pesanan/         UC-03 dan UC-04: daftar, detail, konfirmasi, ubah catatan
+│   │   └── unggahan/        UC-04: rute foto referensi (dibatasi hak akses)
 │   └── lib/
 │       ├── db.ts            koneksi dan penerapan skema
 │       ├── waktu.ts         waktu dan tanggal dalam WIB
@@ -277,12 +377,20 @@ npm run dev
 │       ├── verifikasi-akun.ts   logika UC-01 (validasi, OTP, pembuatan akun)
 │       ├── masuk.ts         logika masuk dan sesi
 │       ├── slot.ts          logika UC-02 (buka, daftar aktif, ubah)
+│       ├── pesanan.ts       logika UC-03 (konfirmasi, harga aktual, habis)
+│       ├── notifikasi.ts    pencatatan dan pengiriman notifikasi (FR-06)
+│       ├── format.ts        format rupiah
+│       ├── pengajuan.ts     logika UC-04 (pengajuan, ubah catatan, akses foto)
+│       ├── unggahan.ts      penyimpanan foto di data/unggahan
+│       ├── konstanta.ts     konstanta bersama (titik COD, ukuran foto)
 │       ├── sesi-server.ts   pengguna yang sedang masuk (cookie)
 │       └── kirim-otp.ts     pengiriman OTP lokal (konsol)
 ├── tests/
 │   ├── verifikasi-akun.test.ts  pengujian UC-01
 │   ├── masuk.test.ts            pengujian masuk
-│   └── slot.test.ts             pengujian UC-02
+│   ├── slot.test.ts             pengujian UC-02
+│   ├── pesanan.test.ts          pengujian UC-03
+│   └── pengajuan.test.ts        pengujian UC-04
 ├── next.config.ts
 ├── postcss.config.mjs       Tailwind CSS
 └── tsconfig.json
@@ -290,7 +398,8 @@ npm run dev
 
 ## Batasan kerangka saat ini
 
-- Fitur pesanan titipan, status, ulasan, dan notifikasi belum dibangun.
+- Pelacakan status lanjutan (UC-05) dan ulasan (UC-06) belum dibangun.
+- Pembatalan pesanan oleh Pemesan belum diatur dan belum dibangun (A-49).
 - Cara masuk final belum diputuskan (A-01). Masuk dengan kode OTP sudah dibangun sementara (A-35), tetapi belum ada fitur keluar (A-36).
 - Acceptance criteria untuk NFR (AC-N01.1 sampai AC-N05.1) belum ditulis di SRS, sehingga belum ada data uji untuk NFR.
 - Gambar di `docs/gambar/` (diagram use case dan wireframe) belum ada di repositori ini.
@@ -310,6 +419,8 @@ npm run dev
 - **Error `ENOTFOUND` ke nodejs.org saat memasang better-sqlite3:** komputer tidak bisa mengunduh header Node.js. Arahkan `npm_config_nodedir` ke folder instalasi Node.js yang berisi `include/node`. Di Linux, biasanya `/usr`. Contoh: `npm_config_nodedir=/usr npm install`. Di Windows, gunakan folder instalasi Node.js (misalnya `C:\Program Files\nodejs`) dengan sintaks `set npm_config_nodedir=...`.
 - **Pesan "Database belum ada":** jalankan `npm run db:reset`.
 - **Port 3000 sudah dipakai:** jalankan `npm run dev -- -p 3001`.
+- **Foto tidak bisa diunggah:** pastikan berkas berformat JPG dan ukurannya tidak lebih dari 5 MB. Foto disimpan di `data/unggahan/`.
+- **Status pesanan belum berubah di layar Pemesan:** tunggu hingga 5 detik, atau muat ulang halaman.
 - **Kode OTP tidak muncul:** lihat terminal tempat `npm run dev` atau `npm start` berjalan. Kode dicetak di sana (A-19).
 - **Ingin mengulang UC-01 dari awal:** jalankan `npm run db:reset`. Akun uji yang sudah dibuat akan hilang.
 - **npm memberi peringatan tentang versi Node.js:** pasang Node.js 22 atau lebih baru.

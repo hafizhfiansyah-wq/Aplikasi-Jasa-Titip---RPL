@@ -100,6 +100,22 @@ CREATE TABLE IF NOT EXISTS notifikasi_terkirim (
   waktu_kirim TEXT NOT NULL
 );
 
+-- Masuk (A-01, A-35, A-36): kode OTP masuk dan sesi. Token sesi hanya disimpan dalam bentuk hash.
+CREATE TABLE IF NOT EXISTS kode_masuk (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  pengguna_id      INTEGER NOT NULL UNIQUE REFERENCES pengguna (id),
+  kode_otp         TEXT NOT NULL,
+  kedaluwarsa_pada TEXT NOT NULL,
+  dibuat_pada      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sesi_masuk (
+  token_hash       TEXT PRIMARY KEY,
+  pengguna_id      INTEGER NOT NULL REFERENCES pengguna (id),
+  kedaluwarsa_pada TEXT NOT NULL,
+  dibuat_pada      TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_slot_penyedia       ON slot_perjalanan (penyedia_id);
 CREATE INDEX IF NOT EXISTS idx_pesanan_slot        ON pesanan_titipan (slot_id);
 CREATE INDEX IF NOT EXISTS idx_pesanan_pemesan     ON pesanan_titipan (pemesan_id);

@@ -1,15 +1,13 @@
-import type { GalatSlot } from "@/lib/slot-perjalanan";
+import type { GalatSlot } from "@/lib/slot";
+import type { GalatPengajuan, MasukanPesanan } from "@/lib/pengajuan";
 
-export type StatusFormSlot = {
-  galat?: GalatSlot;
-  nilai?: { tujuan: string; batasTutup: string; estimasiTiba: string; kuota: string };
-};
+export type NilaiSlot = { tujuan: string; batasTutup: string; estimasiTiba: string; kuotaMaks: string };
 
-export const STATUS_FORM_SLOT_AWAL: StatusFormSlot = {};
+export type StatusSlot = { galat?: GalatSlot; nilai?: NilaiSlot };
+export const STATUS_SLOT_AWAL: StatusSlot = {};
 
-export type StatusUbahSlot = {
-  galat?: GalatSlot;
-  nilai?: { batasTutup: string; kuota: string };
-};
-
+export type StatusUbahSlot = { galat?: GalatSlot; nilai?: { kuotaMaks: string; batasTutup: string } };
 export const STATUS_UBAH_SLOT_AWAL: StatusUbahSlot = {};
+
+export type StatusTitip = { galat?: GalatPengajuan; nilai?: MasukanPesanan };
+export const STATUS_TITIP_AWAL: StatusTitip = {};

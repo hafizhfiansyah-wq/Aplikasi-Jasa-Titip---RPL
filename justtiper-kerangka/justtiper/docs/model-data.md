@@ -3,7 +3,7 @@
 - **Dasar:** `docs/srs_justtiper_v1_0.md` (SRS v1.0). Tidak memakai sumber lain.
 - **Status:** Draf usulan. Belum ada kode.
 - **Tanggal:** 17 Desember 2026
-- **Asumsi:** Kode A-xx merujuk ke `docs/asumsi.md`.
+- **Asumsi:** Kode A-xx merujuk ke `docs/asumsi-ai.md`.
 
 ---
 
@@ -27,8 +27,10 @@
 | E6 | Ulasan | Bintang dan teks setelah pesanan selesai | Should | FR-08, UC-06 |
 | E7 | Perangkat Pengguna | Token push tiap perangkat | Must | FR-06, Bab 5.2 |
 | E8 | Notifikasi Terkirim | Catatan setiap notifikasi push | Must | FR-06, NFR-03 |
+| E9 | Kode Masuk | Kode OTP untuk masuk ke aplikasi | Must | A-01, A-35; UC-02 (kondisi awal) |
+| E10 | Sesi Masuk | Sesi masuk per browser (token hash) | Must | A-35, A-36; UC-02 (kondisi awal) |
 
-Prioritas mengikuti FR yang menjadi dasarnya.
+Prioritas mengikuti FR yang menjadi dasarnya. E9 dan E10 bukan entitas dari SRS; keduanya diperlukan agar masuk (kondisi awal UC-02) bisa dijalankan. Lihat A-35.
 
 Nama tabel dan kolom di database sama dengan model ini. Skema lengkapnya ada di `db/schema.sql` (kerangka proyek).
 
@@ -130,6 +132,27 @@ Pemberi ulasan adalah Pemesan dari pesanan, dan penerimanya adalah Penyedia dari
 | token_push | teks | ya | Bab 5.2 (FCM), FR-06 | Satu token per perangkat (A-15) |
 | dibuat_pada | waktu | ya | Teknis | |
 
+### E9 Kode Masuk
+
+Dibuat saat pengguna meminta kode masuk. Satu baris per pengguna; kode baru menggantikan yang lama (A-35).
+
+| Atribut | Tipe | Wajib | Dasar | Catatan |
+| :--- | :--- | :--- | :--- | :--- |
+| id | angka unik | ya | Teknis | Kunci utama; disimpan di cookie `masuk_id` |
+| pengguna_id | referensi ke E1, unik | ya | A-01 | Satu kode aktif per pengguna |
+| kode_otp | teks | ya | A-35 | Disimpan dalam bentuk hash |
+| kedaluwarsa_pada | waktu | ya | A-04, A-35 | 10 menit |
+| dibuat_pada | waktu | ya | Teknis | |
+
+### E10 Sesi Masuk
+
+| Atribut | Tipe | Wajib | Dasar | Catatan |
+| :--- | :--- | :--- | :--- | :--- |
+| token_hash | teks | ya | A-35 | Hash SHA-256 dari token di cookie `sesi`; kunci utama |
+| pengguna_id | referensi ke E1 | ya | A-35 | |
+| kedaluwarsa_pada | waktu | ya | A-36 | 24 jam sejak dibuat |
+| dibuat_pada | waktu | ya | Teknis | |
+
 ### E8 Notifikasi Terkirim
 
 | Atribut | Tipe | Wajib | Dasar | Catatan |
@@ -208,7 +231,7 @@ Pendaftaran Sementara (E2) ··> Pengguna (E1), sekali, setelah OTP valid
 - **Label "Kuota Penuh":** dihitung dari `sisa_kuota` = 0 (AC-04.2).
 - **Status tutup slot:** dihitung dari `batas_tutup` dan `sisa_kuota` (A-07).
 - **Harga aktual sebagai kolom terpisah:** disimpan di `catatan_konfirmasi` (UC-03 Alt-1, A-11).
-- **Kata sandi dan sesi masuk:** tidak diatur SRS (A-01).
+- **Kata sandi:** tidak ada, karena SRS tidak mengatur dan masuk memakai kode OTP (A-01). Token sesi hanya disimpan dalam bentuk hash (E10, A-35).
 - **Kotak masuk notifikasi di dalam aplikasi:** tidak disebut SRS (A-15).
 - **Pembayaran, rekening bersama, dan kepabeanan:** di luar lingkup (Bab 1.2).
 - **Pelaku perubahan status dan riwayat ubah slot:** tidak diminta SRS (A-14).
@@ -223,7 +246,7 @@ Kolom yang termasuk data pribadi dan perlu dilindungi: `nim`, `email_kampus`, `n
 
 ## 9. Hal yang perlu diputuskan kelompok
 
-1. Cara masuk setelah daftar (A-01).
+1. Cara masuk final (A-01). Mekanisme OTP sudah dibangun sementara (A-35), dan fitur keluar belum ada (A-36).
 2. Format NIM belum dirinci. Contoh di AC-01.1 memakai 9 digit (FR-01).
 3. Nama status: model ini memakai "Stok Tersedia" dan "Selesai" (A-10). Alternatifnya "Tersedia" dan "Selesai Diterima".
 4. Foto referensi wajib atau opsional (A-09).
