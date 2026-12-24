@@ -29,6 +29,7 @@
 | E8 | Notifikasi Terkirim | Catatan setiap notifikasi push | Must | FR-06, NFR-03 |
 | E9 | Kode Masuk | Kode OTP untuk masuk ke aplikasi | Must | A-01, A-35; UC-02 (kondisi awal) |
 | E10 | Sesi Masuk | Sesi masuk per browser (token hash) | Must | A-35, A-36; UC-02 (kondisi awal) |
+| E11 | Permintaan Ubah COD | Permintaan perubahan titik COD yang menunggu persetujuan | Must | FR-07, UC-06 Alt-1; A-72 |
 
 Prioritas mengikuti FR yang menjadi dasarnya. E9 dan E10 bukan entitas dari SRS; keduanya diperlukan agar masuk (kondisi awal UC-02) bisa dijalankan. Lihat A-35.
 
@@ -168,6 +169,20 @@ Dibuat saat pengguna meminta kode masuk. Satu baris per pengguna; kode baru meng
 Hanya notifikasi push yang dicatat di sini. Email OTP dan email aktivasi (Bab 5.2) tidak termasuk.
 
 ---
+
+### E11 Permintaan Ubah COD
+
+Dibuat saat Pemesan mengajukan perubahan titik COD (UC-06 Alt-1). Hanya satu permintaan berstatus Menunggu per pesanan (A-72).
+
+| Atribut | Tipe | Wajib | Dasar | Catatan |
+| :--- | :--- | :--- | :--- | :--- |
+| id | angka unik | ya | Teknis | Kunci utama |
+| pesanan_id | referensi ke E4 | ya | UC-06 Alt-1 | |
+| titik_cod_lama | pilihan: 4 lokasi | ya | FR-07 | Titik saat permintaan dibuat |
+| titik_cod_baru | pilihan: 4 lokasi | ya | FR-07, UC-06 Alt-1 | Titik yang diminta |
+| status | pilihan: Menunggu, Disetujui, Ditolak | ya | UC-06 Alt-1 | |
+| dibuat_pada | waktu | ya | Teknis | |
+| diputuskan_pada | waktu | tidak | Teknis | Diisi saat Penyedia Jasa memutuskan |
 
 ## 4. Relasi
 

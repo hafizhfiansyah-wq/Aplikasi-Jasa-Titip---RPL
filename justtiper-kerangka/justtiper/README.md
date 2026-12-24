@@ -2,7 +2,7 @@
 
 Aplikasi jasa titip antar mahasiswa di lingkungan Universitas Pertamina. Proyek mata kuliah Rekayasa Perangkat Lunak (RPL 52338), Kelompok 8.
 
-> **Status: kerangka proyek dengan UC-01 sampai UC-05.** Pendaftaran akun, masuk, pembukaan dan perubahan slot, konfirmasi ketersediaan, pengajuan pesanan titipan, serta pembaruan dan pelacakan status sudah bisa dijalankan. Penjadwal pengingat H-1 berjalan sebagai proses terpisah. Ulasan (UC-06) belum dibangun.
+> **Status: kerangka proyek dengan UC-01 sampai UC-06.** Semua use case utama sudah bisa dijalankan sebagai kerangka lokal. Penjadwal pengingat H-1 berjalan sebagai proses terpisah. Pengiriman SMTP dan FCM belum disambungkan.
 
 ## Dokumen acuan
 
@@ -64,7 +64,7 @@ Lalu buka http://localhost:3000 seperti sebelumnya. Hentikan server dengan `Ctrl
 | `npm run db:cek` | Memeriksa data uji terhadap kondisi awal setiap AC |
 | `npm run penjadwal` | Penjadwal Notifikasi: pengingat H-1, berjalan terus setiap 60 detik |
 | `npm run penjadwal:sekali` | Satu putaran penjadwal, lalu berhenti (untuk uji) |
-| `npm test` | Menjalankan seluruh pengujian otomatis (106 kasus) |
+| `npm test` | Menjalankan seluruh pengujian otomatis (127 kasus) |
 
 Jalankan `npm run db:reset` hanya setelah server dihentikan, karena berkas database sedang dipakai ketika server berjalan.
 
@@ -81,8 +81,8 @@ Database disimpan di `data/justtiper.db`. Untuk mengubah lokasinya, salin `.env.
 | pengguna | 3 | Satu Penyedia Jasa dan dua Pemesan, semuanya sudah terverifikasi |
 | pendaftaran_sementara | 0 | Kosong. Pendaftaran dibuat saat UC-01 dijalankan |
 | slot_perjalanan | 3 | Tiga slot: dua ke Tokyo dan satu ke Seoul |
-| pesanan_titipan | 9 | ORD-101 sampai ORD-109 dengan berbagai status |
-| riwayat_status | 24 | Riwayat perubahan status setiap pesanan |
+| pesanan_titipan | 10 | ORD-101 sampai ORD-111 dengan berbagai status |
+| riwayat_status | 29 | Riwayat perubahan status setiap pesanan |
 | ulasan | 1 | Satu ulasan bintang 4 untuk ORD-108 |
 | perangkat_pengguna | 2 | Token push untuk Penyedia dan satu Pemesan |
 | notifikasi_terkirim | 0 | Kosong di awal; terisi saat UC-03 atau fitur notifikasi lain berjalan |
@@ -118,6 +118,8 @@ Semua tanggal dalam data uji dihitung dari hari saat `npm run db:reset` dijalank
 | AC-05.1 | Pesanan berstatus Stok Tersedia | ORD-103 |
 | AC-05.2 | Pesanan Dalam Pengiriman, pemesan punya perangkat push | ORD-104 |
 | AC-06.1 | Slot aktif dengan sisa kuota | Slot 1 atau slot 2, dengan pemesan NIM 105225202 |
+| AC-06.2 | Pesanan ORD-105 berstatus Selesai tanpa ulasan. Penyedia sudah punya rata-rata 4,0 dari ORD-108. | ORD-105 (pemesan NIM 105225202). Setelah ulasan bintang 5, rata-rata menjadi 4,5. |
+| UC-06 Normal 1 | Pesanan ORD-110 berstatus Siap Ambil / COD Kampus | ORD-110 (pemesan NIM 105225202). |
 | AC-05.1 | Pesanan ORD-103 berstatus Stok Tersedia (slot 2, pemesan NIM 105225202) | ORD-103. Setelah diuji, statusnya Siap Ambil / COD Kampus. |
 | AC-05.2 | Pesanan ORD-104 berstatus Dalam Pengiriman, pemesan punya perangkat push | ORD-104 (slot 2, pemesan NIM 105225202). |
 | AC-06.2 | Pesanan Selesai tanpa ulasan. Penyedia sudah punya rata-rata rating 4,0. | ORD-105. Setelah ulasan bintang 5, rata-rata menjadi 4,5. |
@@ -152,7 +154,7 @@ Pengiriman email belum disambungkan ke SMTP kampus. Karena itu kode OTP dicetak 
 npm test
 ```
 
-Perintah ini menjalankan 106 kasus: 17 untuk UC-01 (`tests/verifikasi-akun.test.ts`), 11 untuk masuk (`tests/masuk.test.ts`), 17 untuk UC-02 (`tests/slot.test.ts`), 16 untuk UC-03 (`tests/pesanan.test.ts`), 23 untuk UC-04 (`tests/pengajuan.test.ts`), 14 untuk UC-05 (`tests/pelacakan.test.ts`), dan 8 untuk pengingat H-1 (`tests/penjadwal.test.ts`). Setiap kasus diberi label AC atau skenario.
+Perintah ini menjalankan 127 kasus: 17 untuk UC-01 (`tests/verifikasi-akun.test.ts`), 11 untuk masuk (`tests/masuk.test.ts`), 17 untuk UC-02 (`tests/slot.test.ts`), 16 untuk UC-03 (`tests/pesanan.test.ts`), 23 untuk UC-04 (`tests/pengajuan.test.ts`), 14 untuk UC-05 (`tests/pelacakan.test.ts`), 8 untuk pengingat H-1 (`tests/penjadwal.test.ts`), dan 21 untuk UC-06 (`tests/serah-terima.test.ts`). Setiap kasus diberi label AC atau skenario.
 
 ### Menguji manual lewat browser
 
@@ -314,14 +316,14 @@ Kasus UC-04 ada di `tests/pengajuan.test.ts` (23 kasus), termasuk pengujian atom
 
 ### Menguji manual lewat browser
 
-Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`, dan Penyedia Jasa `105225201`. Data uji menyediakan slot Tokyo dengan sisa 3/5 (slot 1), slot Tokyo penuh 0/2 (slot 3), dan slot Seoul dengan sisa 1/6 (slot 2).
+Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`, dan Penyedia Jasa `105225201`. Data uji menyediakan slot Tokyo dengan sisa 3/5 (slot 1), slot Tokyo penuh 0/2 (slot 3), dan slot Seoul dengan sisa 1/7 (slot 2).
 
 **AC-04.1 (pengajuan berhasil)**
 
 1. Masuk sebagai Pemesan `105225202`. Di beranda, klik **Titip Barang** pada kartu Tokyo dengan sisa 3/5.
 2. Isi nama barang `Keripik rumput laut`, deskripsi `Varian pedas, ukuran besar`, estimasi harga `350000`, catatan khusus `Ukuran L`, dan titik COD `Perpustakaan Pusat`. Pilih foto JPG kecil (maksimal 5 MB), lalu klik **Kirim Pengajuan Titipan**.
-3. Diharapkan muncul halaman detail pesanan `ORD-110` dengan status Dipesan dan foto. Di beranda, sisa kuota Tokyo menjadi 2/5.
-4. Masuk sebagai Penyedia Jasa `105225201`, lalu buka **Pesanan**. `ORD-110` harus muncul di daftar pesanan masuk. Terminal server menampilkan `[PUSH] ...` untuk pesanan baru.
+3. Diharapkan muncul halaman detail pesanan `ORD-111` dengan status Dipesan dan foto. Di beranda, sisa kuota Tokyo menjadi 2/5.
+4. Masuk sebagai Penyedia Jasa `105225201`, lalu buka **Pesanan**. `ORD-111` harus muncul di daftar pesanan masuk. Terminal server menampilkan `[PUSH] ...` untuk pesanan baru.
 
 **AC-04.2 (kuota penuh)**
 
@@ -404,6 +406,50 @@ Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Penyedia Jasa `1052
 
 Pembaruan status membutuhkan JavaScript aktif, karena pesan galat koneksi ditangani di sisi klien (A-66).
 
+## UC-06: Menetapkan Titik Temu (COD) & Ulasan
+
+Titik COD resmi di area kampus ada empat: **Perpustakaan Pusat**, **Kantin Utama**, **Gerbang Utama**, dan **Gedung Kuliah**. Pemesan memilih titik COD saat mengajukan titipan (UC-04). Selama barang belum siap diambil, Pemesan dapat mengajukan perubahan titik COD, dan Penyedia Jasa menyetujui atau menolaknya (Alternatif-1). Setelah barang diterima, Pemesan mengonfirmasi penerimaan, lalu memberi rating 1 sampai 5 bintang beserta ulasan singkat.
+
+### Menguji otomatis
+
+```bash
+npm test
+```
+
+Kasus UC-06 ada di `tests/serah-terima.test.ts` (21 kasus), termasuk perlindungan di basis data agar hanya satu permintaan perubahan COD yang menunggu per pesanan.
+
+### Menguji manual lewat browser
+
+Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202` (ORD-101 Dipesan, ORD-102 Dipesan, ORD-105 Selesai tanpa ulasan, ORD-110 Siap Ambil / COD Kampus), dan Penyedia Jasa `105225201`.
+
+**Tidak Normal-1 (ulasan ditahan sebelum konfirmasi)**
+
+1. Masuk sebagai Pemesan, lalu buka ORD-110 (Siap Ambil / COD Kampus).
+2. Di alamat peramban, buka `/pesanan/{id}/ulasan` dengan id ORD-110. Diharapkan muncul "Konfirmasi Terima Barang terlebih dahulu sebelum memberi ulasan." dan tidak ada formulir ulasan.
+
+**AC-06.1 (titik COD tersimpan dan terlihat penyedia)**
+
+1. Masuk sebagai Pemesan, klik **Titip Barang** pada slot Tokyo dengan sisa 3/5. Isi formulir, lalu pilih titik COD **Perpustakaan Pusat** dari daftar: Perpustakaan Pusat, Kantin Utama, Gerbang Utama, atau Gedung Kuliah. Kirim.
+2. Diharapkan detail pesanan menampilkan "Titik COD: Perpustakaan Pusat".
+3. Masuk sebagai Penyedia Jasa, lalu buka pesanan yang sama dari **Pesanan**. Titik COD yang sama harus tampil.
+
+**UC-06 Alternatif-1 (perubahan titik COD sebelum barang tiba)**
+
+1. Sebagai Pemesan, buka ORD-101 (Dipesan, titik Perpustakaan Pusat). Pada bagian **Ubah titik COD dari Perpustakaan Pusat**, pilih **Gedung Kuliah**, lalu klik **Ajukan Perubahan Titik COD**. Diharapkan muncul "sedang menunggu persetujuan Penyedia Jasa", dan titik COD belum berubah.
+2. Sebagai Penyedia Jasa, buka ORD-101, lalu klik **Setujui Perubahan COD**. Diharapkan titik COD menjadi Gedung Kuliah, baik di layar Pemesan maupun Penyedia.
+3. Sebagai Pemesan, buka ORD-102 (Dipesan, titik Kantin Utama). Ajukan perubahan ke **Gerbang Utama**. Sebagai Penyedia, buka ORD-102, lalu klik **Tolak Perubahan COD**. Diharapkan titik tetap Kantin Utama.
+4. Setelah barang berstatus Siap Ambil (ORD-110), formulir ubah titik COD tidak lagi tampil.
+
+**UC-06 Normal 1 dan AC-06.2 (konfirmasi penerimaan, rating, dan ulasan)**
+
+1. Sebagai Pemesan, buka ORD-110 (Siap Ambil / COD Kampus). Periksa barang di titik COD, lalu klik **Konfirmasi Terima Barang**. Diharapkan status menjadi Selesai dan tombol **Beri Ulasan** tampil.
+2. Klik **Beri Ulasan**. Pilih 5 bintang, tulis "Barang sesuai pesanan dan tepat waktu", lalu klik **Kirim Ulasan**. Diharapkan kembali ke detail pesanan, dan ulasan Anda tampil.
+3. Klik **Lihat profil penyedia**. Diharapkan muncul "Rating: 4,5 dari 5 (2 ulasan)" jika hanya ORD-110 yang diulas. Ulasan tampil dengan bintang, tanpa nama Pemesan.
+4. Di beranda, kartu slot Tokyo dan Seoul menampilkan rating yang sama.
+5. Untuk AC-06.2 sesuai SRS, ulangi langkah 2 pada ORD-105 (sudah Selesai, tanpa ulasan). Rata-rata penyedia menjadi 4,5 dengan 2 ulasan, atau 4,7 dengan 3 ulasan jika ORD-110 juga sudah diulas.
+
+Ulasan kedua untuk pesanan yang sama ditolak. Pemesan lain yang membuka pesanan atau halaman ulasan dialihkan ke daftar pesanan. Keduanya diuji otomatis.
+
 ## Struktur folder
 
 ```
@@ -424,6 +470,7 @@ Pembaruan status membutuhkan JavaScript aktif, karena pesan galat koneksi ditang
 │   │   ├── kolom.tsx        komponen kolom formulir bersama
 │   │   ├── daftar/          UC-01: formulir, verifikasi OTP, server actions
 │   │   ├── masuk/           masuk: kirim kode, verifikasi kode
+│   │   ├── penyedia/        profil penyedia dan ulasan (UC-06)
 │   │   ├── slot/            UC-02: buka slot, ubah slot
 │   │   ├── pesanan/         UC-03 dan UC-04: daftar, detail, konfirmasi, ubah catatan
 │   │   └── unggahan/        UC-04: rute foto referensi (dibatasi hak akses)
@@ -442,6 +489,7 @@ Pembaruan status membutuhkan JavaScript aktif, karena pesan galat koneksi ditang
 │       ├── konstanta.ts     konstanta bersama (titik COD, ukuran foto, tahap status)
 │       ├── pelacakan.ts     logika UC-05 (maju status, aman diulang)
 │       ├── penjadwal.ts     Penjadwal Notifikasi: pengingat H-1
+│       ├── serah-terima.ts  logika UC-06 (COD, konfirmasi terima, ulasan, rating)
 │       ├── aksi-jaringan.ts galat koneksi saat memperbarui status
 │       ├── sesi-server.ts   pengguna yang sedang masuk (cookie)
 │       └── kirim-otp.ts     pengiriman OTP lokal (konsol)
@@ -452,7 +500,8 @@ Pembaruan status membutuhkan JavaScript aktif, karena pesan galat koneksi ditang
 │   ├── pesanan.test.ts          pengujian UC-03
 │   ├── pengajuan.test.ts        pengujian UC-04
 │   ├── pelacakan.test.ts        pengujian UC-05
-│   └── penjadwal.test.ts        pengujian pengingat H-1
+│   ├── penjadwal.test.ts        pengujian pengingat H-1
+│   └── serah-terima.test.ts     pengujian UC-06
 ├── next.config.ts
 ├── postcss.config.mjs       Tailwind CSS
 └── tsconfig.json
@@ -460,7 +509,8 @@ Pembaruan status membutuhkan JavaScript aktif, karena pesan galat koneksi ditang
 
 ## Batasan kerangka saat ini
 
-- Ulasan (UC-06) belum dibangun.
+- Semua use case UC-01 sampai UC-06 sudah dibangun sebagai kerangka lokal.
+- Pengiriman SMTP dan FCM belum disambungkan (A-19, A-46).
 - Penjadwal pengingat H-1 harus dijalankan sebagai proses terpisah (A-61).
 - Pembaruan status membutuhkan JavaScript aktif (A-66).
 - Pembatalan pesanan oleh Pemesan belum diatur dan belum dibangun (A-49).
@@ -486,6 +536,7 @@ Pembaruan status membutuhkan JavaScript aktif, karena pesan galat koneksi ditang
 - **Foto tidak bisa diunggah:** pastikan berkas berformat JPG dan ukurannya tidak lebih dari 5 MB. Foto disimpan di `data/unggahan/`.
 - **Pengingat H-1 tidak terkirim:** pastikan `npm run penjadwal` berjalan, dan batas tutup slot memang tepat besok menurut WIB.
 - **Tombol pembaruan status tidak berfungsi:** pastikan JavaScript aktif di peramban.
+- **Ulasan tidak bisa dikirim:** pastikan Anda sudah menekan Konfirmasi Terima Barang, sehingga status pesanan Selesai.
 - **Status pesanan belum berubah di layar Pemesan:** tunggu hingga 5 detik, atau muat ulang halaman.
 - **Kode OTP tidak muncul:** lihat terminal tempat `npm run dev` atau `npm start` berjalan. Kode dicetak di sana (A-19).
 - **Ingin mengulang UC-01 dari awal:** jalankan `npm run db:reset`. Akun uji yang sudah dibuat akan hilang.

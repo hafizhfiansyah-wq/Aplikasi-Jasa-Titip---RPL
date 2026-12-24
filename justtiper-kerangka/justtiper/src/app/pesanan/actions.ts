@@ -11,8 +11,9 @@ import {
 } from "@/lib/pesanan";
 import { ubahCatatan } from "@/lib/pengajuan";
 import { majukanStatus } from "@/lib/pelacakan";
+import { ajukanUbahCod, konfirmasiTerimaBarang, kirimUlasan, putusUbahCod, type GalatSerah } from "@/lib/serah-terima";
 import { getPenggunaSaatIni } from "@/lib/sesi-server";
-import type { StatusCatatan, StatusKonfirmasi, StatusPerbarui, StatusSetujuiHarga } from "./status";
+import type { StatusAksi, StatusCatatan, StatusKonfirmasi, StatusPerbarui, StatusSetujuiHarga, StatusUlasan } from "./status";
 
 function teks(formData: FormData, nama: string): string {
   const nilai = formData.get(nama);
@@ -98,4 +99,71 @@ export async function perbaruiStatusAction(_status: StatusPerbarui, formData: Fo
   }
   if (!hasil.ok) return { galat: hasil.galat };
   return { berhasil: { statusBaru: hasil.data.statusBaru } };
+}
+
+/** Pesan singkat untuk satu galat (UC-06). Urutannya mengikuti kolom yang paling penting lebih dulu. */
+function pesanGalat(g: GalatSerah): string {
+  return g.umum ?? g.titikCod ?? g.bintang ?? g.teks ?? "Permintaan tidak dapat diproses.";
+}
+
+/** UC-06 Normal 1 langkah 1-2: Pemesan menekan Konfirmasi Terima Barang. */
+export async function konfirmasiTerimaAction(_status: StatusAksi, formData: FormData): Promise<StatusAksi> {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) redirect("/masuk");
+  const id = Number(teks(formData, "pesananId"));
+  if (!Number.isInteger(id) || id <= 0) redirect("/pesanan");
+
+  const hasil = konfirmasiTerimaBarang(getDb(), id, pengguna.id);
+  if (!hasil.ok) {
+    if (hasil.tidakDitemukan) redirect("/pesanan");
+    return { galat: pesanGalat(hasil.galat) };
+  }
+  redirect(`/pesanan/${id}`);
+}
+
+/** UC-06 Normal 1 langkah 3-4 dan Tidak Normal-1: Pemesan mengirim rating dan ulasan. */
+export async function kirimUlasanAction(_status: StatusUlasan, formData: FormData): Promise<StatusUlasan> {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) redirect("/masuk");
+  const id = Number(teks(formData, "pesananId"));
+  if (!Number.isInteger(id) || id <= 0) redirect("/pesanan");
+
+  const nilai = { bintang: teks(formData, "bintang"), teks: teks(formData, "teks") };
+  const hasil = kirimUlasan(getDb(), id, pengguna.id, nilai);
+  if (!hasil.ok) {
+    if (hasil.tidakDitemukan) redirect("/pesanan");
+    return { galat: hasil.galat, nilai };
+  }
+  redirect(`/pesanan/${id}`);
+}
+
+/** UC-06 Alternatif-1 langkah 1-2: Pemesan mengajukan perubahan titik COD. */
+export async function ajukanUbahCodAction(_status: StatusAksi, formData: FormData): Promise<StatusAksi> {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) redirect("/masuk");
+  const id = Number(teks(formData, "pesananId"));
+  if (!Number.isInteger(id) || id <= 0) redirect("/pesanan");
+
+  const hasil = ajukanUbahCod(getDb(), id, pengguna.id, teks(formData, "titikBaru"));
+  if (!hasil.ok) {
+    if (hasil.tidakDitemukan) redirect("/pesanan");
+    return { galat: pesanGalat(hasil.galat) };
+  }
+  redirect(`/pesanan/${id}`);
+}
+
+/** UC-06 Alternatif-1 langkah 3-4: Penyedia Jasa menyetujui atau menolak perubahan titik COD. */
+export async function putusUbahCodAction(_status: StatusAksi, formData: FormData): Promise<StatusAksi> {
+  const pengguna = await getPenggunaSaatIni();
+  if (!pengguna) redirect("/masuk");
+  const id = Number(teks(formData, "pesananId"));
+  if (!Number.isInteger(id) || id <= 0) redirect("/pesanan");
+
+  const setujui = teks(formData, "aksi") === "setujui";
+  const hasil = putusUbahCod(getDb(), id, pengguna.id, setujui);
+  if (!hasil.ok) {
+    if (hasil.tidakDitemukan) redirect("/pesanan");
+    return { galat: pesanGalat(hasil.galat) };
+  }
+  redirect(`/pesanan/${id}`);
 }

@@ -23,3 +23,6 @@ export function statusBerikutnya(status: string): string | null {
   if (i < 0 || i >= URUTAN_TAHAP_PELACAKAN.length - 1) return null;
   return URUTAN_TAHAP_PELACAKAN[i + 1];
 }
+
+/** Tahap terakhir sebelum konfirmasi penerimaan oleh Pemesan (UC-06). */
+export const STATUS_SIAP_AMBIL = "Siap Ambil / COD Kampus";

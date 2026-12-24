@@ -122,3 +122,18 @@ CREATE INDEX IF NOT EXISTS idx_pesanan_pemesan     ON pesanan_titipan (pemesan_i
 CREATE INDEX IF NOT EXISTS idx_riwayat_pesanan     ON riwayat_status (pesanan_id, waktu);
 CREATE INDEX IF NOT EXISTS idx_perangkat_pengguna  ON perangkat_pengguna (pengguna_id);
 CREATE INDEX IF NOT EXISTS idx_notifikasi_penerima ON notifikasi_terkirim (penerima_id);
+
+-- UC-06 Alternatif-1 (FR-07): permintaan perubahan titik COD yang menunggu persetujuan Penyedia Jasa.
+-- Indeks unik parsial memastikan hanya satu permintaan "Menunggu" per pesanan.
+CREATE TABLE IF NOT EXISTS permintaan_ubah_cod (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  pesanan_id      INTEGER NOT NULL REFERENCES pesanan_titipan (id),
+  titik_cod_lama  TEXT NOT NULL,
+  titik_cod_baru  TEXT NOT NULL CHECK (titik_cod_baru IN ('Perpustakaan Pusat', 'Kantin Utama', 'Gerbang Utama', 'Gedung Kuliah')),
+  status          TEXT NOT NULL CHECK (status IN ('Menunggu', 'Disetujui', 'Ditolak')),
+  dibuat_pada     TEXT NOT NULL,
+  diputuskan_pada TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_permintaan_cod_pesanan ON permintaan_ubah_cod (pesanan_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_satu_permintaan_menunggu ON permintaan_ubah_cod (pesanan_id) WHERE status = 'Menunggu';

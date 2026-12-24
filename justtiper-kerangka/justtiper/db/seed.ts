@@ -24,7 +24,7 @@ const PENGGUNA = [
 // Nilai `batas` dan `tiba` dalam hari dari sekarang. Sisa kuota = kuota_maks - pesanan aktif.
 const SLOT = [
   { id: 1, penyedia: 1, tujuan: "Tokyo, Jepang", batas: 7, tiba: 12, kuota: 5, sisa: 3, dibuat: -20 * MENIT_PER_HARI },
-  { id: 2, penyedia: 1, tujuan: "Seoul, Korea Selatan", batas: 10, tiba: 15, kuota: 6, sisa: 1, dibuat: -20 * MENIT_PER_HARI },
+  { id: 2, penyedia: 1, tujuan: "Seoul, Korea Selatan", batas: 10, tiba: 15, kuota: 7, sisa: 1, dibuat: -20 * MENIT_PER_HARI },
   { id: 3, penyedia: 1, tujuan: "Tokyo, Jepang", batas: 7, tiba: 12, kuota: 2, sisa: 0, dibuat: -4 * MENIT_PER_HARI },
 ];
 
@@ -115,6 +115,18 @@ const PESANAN: {
       ["Dalam Pengiriman", -11 * MENIT_PER_HARI],
       ["Siap Ambil / COD Kampus", -10 * MENIT_PER_HARI],
       ["Selesai", -9 * MENIT_PER_HARI],
+    ],
+  },
+  {
+    id: 10, kode: "ORD-110", slot: 2, pemesan: 2, barang: "Kopi Kapal Api 500 gram",
+    deskripsi: "Varian susu gula aren.", harga: 90000, catatan: null,
+    cod: "Kantin Utama",
+    riwayat: [
+      ["Dipesan", -6 * MENIT_PER_HARI],
+      ["Stok Tersedia", -5 * MENIT_PER_HARI],
+      ["Dibeli", -4 * MENIT_PER_HARI],
+      ["Dalam Pengiriman", -3 * MENIT_PER_HARI],
+      ["Siap Ambil / COD Kampus", -1 * MENIT_PER_HARI],
     ],
   },
 ];

@@ -2,13 +2,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { formatRupiah } from "@/lib/format";
+import { STATUS_SELESAI, STATUS_SIAP_AMBIL } from "@/lib/konstanta";
 import { ambilPesananPemesan, ambilPesananPenyedia, STATUS_DIPESAN } from "@/lib/pesanan";
+import { ambilPermintaanTerakhir, ambilUlasanPesanan, bolehUbahCod } from "@/lib/serah-terima";
 import { getPenggunaSaatIni } from "@/lib/sesi-server";
 import Segarkan from "./segarkan";
 import PanelCatatan from "./panel-catatan";
-import PanelStatus from "./panel-status";
+import PanelCodPemesan from "./panel-cod-pemesan";
+import PanelCodPenyedia from "./panel-cod-penyedia";
 import PanelPemesan from "./panel-pemesan";
 import PanelPenyedia from "./panel-penyedia";
+import PanelStatus from "./panel-status";
+import PanelTerima from "./panel-terima";
 
 function labelWaktu(waktu: string): string {
   return waktu.slice(0, 16).replace("T", " ") + " WIB";
@@ -30,6 +35,9 @@ export default async function HalamanDetailPesanan({ params }: { params: Promise
 
   const adalahPenyedia = sebagaiPenyedia !== null;
   const menungguHarga = pesanan.status === STATUS_DIPESAN && !!pesanan.catatanKonfirmasi;
+  const permintaan = ambilPermintaanTerakhir(db, pesanan.id);
+  const menungguCod = permintaan?.status === "Menunggu" ? permintaan : null;
+  const ulasan = ambilUlasanPesanan(db, pesanan.id);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 px-6 py-10">
@@ -42,6 +50,7 @@ export default async function HalamanDetailPesanan({ params }: { params: Promise
             ? `Pemesan: ${pesanan.namaPemesan} (NIM ${pesanan.nimPemesan})`
             : `Penyedia Jasa: ${pesanan.namaPenyedia} (NIM ${pesanan.nimPenyedia})`}
         </p>
+        <Link href={`/penyedia/${pesanan.penyediaId}`} className="text-sm underline">Lihat profil penyedia</Link>
       </div>
 
       <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
@@ -67,13 +76,36 @@ export default async function HalamanDetailPesanan({ params }: { params: Promise
           <PanelPemesan pesananId={pesanan.id} catatanKonfirmasi={pesanan.catatanKonfirmasi ?? ""} />
         ) : pesanan.status === STATUS_DIPESAN ? (
           <p className="text-sm text-slate-700">Menunggu konfirmasi ketersediaan dari Penyedia Jasa.</p>
-        ) : (
-          <p className="text-sm text-slate-700">Tidak ada tindakan yang perlu Anda lakukan saat ini.</p>
-        )}
+        ) : null}
+
         {!adalahPenyedia && pesanan.status === STATUS_DIPESAN && (
           <PanelCatatan pesananId={pesanan.id} catatanAwal={pesanan.catatanKhusus ?? ""} />
         )}
         {adalahPenyedia && <PanelStatus pesananId={pesanan.id} status={pesanan.status} />}
+
+        {!adalahPenyedia && pesanan.status === STATUS_SIAP_AMBIL && <PanelTerima pesananId={pesanan.id} />}
+
+        {!adalahPenyedia && pesanan.status === STATUS_SELESAI && (
+          ulasan ? (
+            <p className="text-sm text-slate-700">Ulasan Anda: {ulasan.bintang} bintang. {ulasan.teks}</p>
+          ) : (
+            <Link href={`/pesanan/${pesanan.id}/ulasan`} className="w-fit rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+              Beri Ulasan
+            </Link>
+          )
+        )}
+
+        {!adalahPenyedia && bolehUbahCod(pesanan.status) && (
+          <PanelCodPemesan pesananId={pesanan.id} titikSekarang={pesanan.titikCod} menunggu={menungguCod?.titikBaru ?? null} />
+        )}
+        {adalahPenyedia && menungguCod && (
+          <PanelCodPenyedia pesananId={pesanan.id} titikLama={menungguCod.titikLama} titikBaru={menungguCod.titikBaru} />
+        )}
+        {!menungguCod && permintaan && (
+          <p className="text-sm text-slate-600">
+            Permintaan perubahan titik COD terakhir ({permintaan.titikLama} ke {permintaan.titikBaru}): {permintaan.status}.
+          </p>
+        )}
       </section>
 
       <section className="space-y-2">

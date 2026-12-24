@@ -96,6 +96,11 @@ cek("AC-03.2", ord102?.status === "Dipesan", "ORD-102 berstatus Dipesan");
 const ord109 = satu<{ status: string }>("SELECT status FROM pesanan_titipan WHERE kode_pesanan = 'ORD-109'");
 cek("UC-03 (Alt-1)", ord109?.status === "Dipesan", "ORD-109 berstatus Dipesan untuk uji harga aktual");
 
+// UC-06 (kondisi awal): pesanan Siap Ambil / COD Kampus tanpa ulasan, untuk konfirmasi penerimaan.
+const ord110 = satu<{ status: string; id: number }>("SELECT id, status FROM pesanan_titipan WHERE kode_pesanan = 'ORD-110'");
+const ulasan110 = ord110 ? satu("SELECT id FROM ulasan WHERE pesanan_id = ?", ord110.id) : undefined;
+cek("UC-06 (kondisi awal)", ord110?.status === "Siap Ambil / COD Kampus" && !ulasan110, "ORD-110 berstatus Siap Ambil / COD Kampus tanpa ulasan");
+
 // AC-04.1: slot Tokyo aktif, sisa 3, belum lewat batas tutup; pemesan tersedia.
 const slotSisa3 = satu("SELECT id FROM slot_perjalanan WHERE tujuan = 'Tokyo, Jepang' AND sisa_kuota = 3 AND status = 'Aktif' AND batas_tutup >= ?", hariIni);
 cek("AC-04.1", !!slotSisa3 && !!pemesan, "slot Tokyo, Jepang aktif dengan sisa kuota 3 dan belum lewat batas tutup");

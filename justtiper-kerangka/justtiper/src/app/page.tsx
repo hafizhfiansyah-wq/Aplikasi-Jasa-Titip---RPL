@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { getDb } from "@/lib/db";
+import { formatRating } from "@/lib/format";
 import { PESAN_KUOTA_PENUH } from "@/lib/pengajuan";
 import { getPenggunaSaatIni } from "@/lib/sesi-server";
 import { bisaDiubah, daftarSlotAktif } from "@/lib/slot";
+import { ringkasRatingPenyedia } from "@/lib/serah-terima";
 import { tanggalIndonesia } from "@/lib/waktu";
 
 export default async function Beranda({ searchParams }: { searchParams: Promise<{ pesan?: string }> }) {
   const sekarang = new Date();
   const { pesan } = await searchParams;
-  const [pengguna, slot] = await Promise.all([getPenggunaSaatIni(), Promise.resolve(daftarSlotAktif(getDb(), sekarang))]);
+  const db = getDb();
+  const [pengguna, slot] = await Promise.all([getPenggunaSaatIni(), Promise.resolve(daftarSlotAktif(db, sekarang))]);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 px-6 py-10">
@@ -54,20 +57,27 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
         <h2 className="text-lg font-semibold">Slot perjalanan aktif</h2>
         {slot.length === 0 && <p className="text-sm text-slate-600">Belum ada slot perjalanan aktif.</p>}
         <ul className="space-y-3">
-          {slot.map((s) => (
-            <li key={s.id} className="rounded-lg border border-slate-200 bg-white p-4">
-              <h3 className="font-medium">{s.tujuan}</h3>
-              <p className="text-sm text-slate-700">Penyedia: {s.namaPenyedia} (NIM {s.nimPenyedia})</p>
-              <p className="text-sm text-slate-700">Sisa kuota: {s.sisaKuota}/{s.kuotaMaks}</p>
-              <p className="text-sm text-slate-700">Batas tutup: {tanggalIndonesia(s.batasTutup)}</p>
-              <div className="mt-2 flex flex-wrap gap-4 text-sm font-medium">
-                <Link href={`/slot/${s.id}`} className="underline">Titip Barang</Link>
-                {pengguna?.id === s.penyediaId && bisaDiubah(s, sekarang).bisa && (
-                  <Link href={`/slot/${s.id}/ubah`} className="underline">Ubah Slot</Link>
-                )}
-              </div>
-            </li>
-          ))}
+          {slot.map((s) => {
+            const rating = ringkasRatingPenyedia(db, s.penyediaId);
+            return (
+              <li key={s.id} className="rounded-lg border border-slate-200 bg-white p-4">
+                <h3 className="font-medium">{s.tujuan}</h3>
+                <p className="text-sm text-slate-700">Penyedia: {s.namaPenyedia} (NIM {s.nimPenyedia})</p>
+                <p className="text-sm text-slate-700">
+                  Rating: {rating.rataRata === null ? "belum ada" : `${formatRating(rating.rataRata)} dari 5 (${rating.jumlah} ulasan)`}
+                </p>
+                <p className="text-sm text-slate-700">Sisa kuota: {s.sisaKuota}/{s.kuotaMaks}</p>
+                <p className="text-sm text-slate-700">Batas tutup: {tanggalIndonesia(s.batasTutup)}</p>
+                <div className="mt-2 flex flex-wrap gap-4 text-sm font-medium">
+                  <Link href={`/slot/${s.id}`} className="underline">Titip Barang</Link>
+                  <Link href={`/penyedia/${s.penyediaId}`} className="underline">Profil penyedia</Link>
+                  {pengguna?.id === s.penyediaId && bisaDiubah(s, sekarang).bisa && (
+                    <Link href={`/slot/${s.id}/ubah`} className="underline">Ubah Slot</Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </main>
