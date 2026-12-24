@@ -2,7 +2,7 @@
 
 Aplikasi jasa titip antar mahasiswa di lingkungan Universitas Pertamina. Proyek mata kuliah Rekayasa Perangkat Lunak (RPL 52338), Kelompok 8.
 
-> **Status: kerangka proyek dengan UC-01 sampai UC-04.** Pendaftaran akun, masuk, pembukaan dan perubahan slot, konfirmasi ketersediaan barang, serta pengajuan pesanan titipan sudah bisa dijalankan. Pelacakan status lanjutan (UC-05) dan ulasan (UC-06) belum dibangun.
+> **Status: kerangka proyek dengan UC-01 sampai UC-05.** Pendaftaran akun, masuk, pembukaan dan perubahan slot, konfirmasi ketersediaan, pengajuan pesanan titipan, serta pembaruan dan pelacakan status sudah bisa dijalankan. Penjadwal pengingat H-1 berjalan sebagai proses terpisah. Ulasan (UC-06) belum dibangun.
 
 ## Dokumen acuan
 
@@ -62,7 +62,9 @@ Lalu buka http://localhost:3000 seperti sebelumnya. Hentikan server dengan `Ctrl
 | `npm run typecheck` | Memeriksa tipe TypeScript tanpa membuat berkas |
 | `npm run db:reset` | Membuat ulang database dari skema dan data uji. **Menghapus data lama.** |
 | `npm run db:cek` | Memeriksa data uji terhadap kondisi awal setiap AC |
-| `npm test` | Menjalankan seluruh pengujian otomatis (84 kasus) |
+| `npm run penjadwal` | Penjadwal Notifikasi: pengingat H-1, berjalan terus setiap 60 detik |
+| `npm run penjadwal:sekali` | Satu putaran penjadwal, lalu berhenti (untuk uji) |
+| `npm test` | Menjalankan seluruh pengujian otomatis (106 kasus) |
 
 Jalankan `npm run db:reset` hanya setelah server dihentikan, karena berkas database sedang dipakai ketika server berjalan.
 
@@ -109,7 +111,6 @@ Semua tanggal dalam data uji dihitung dari hari saat `npm run db:reset` dijalank
 | UC-03 Alt-1 | Pesanan ORD-109 berstatus Dipesan untuk uji harga aktual | ORD-109 (Pemesan NIM 105225203). |
 | AC-04.1 | Slot Tokyo aktif dengan sisa kuota 3 (slot 1). Pemesan NIM 105225202. | Tidak ada pesanan uji. Formulir diisi sendiri. Sisa kuota menjadi 2. |
 | AC-04.2 | Slot Tokyo dengan sisa kuota 0 (slot 3) | Gunakan slot 3, bukan slot 1. |
-| AC-06.1 | Slot aktif dengan sisa kuota (slot 1) | Pilih titik COD Perpustakaan Pusat pada formulir. |
 | AC-03.1 | Pesanan Dipesan pada slot milik Penyedia | ORD-101 |
 | AC-03.2 | Pesanan Dipesan yang akan dibatalkan | ORD-102. Pembatalan mengembalikan 1 kuota slot 1 (dari 3 menjadi 4). |
 | AC-04.1 | Slot Tokyo dengan sisa kuota 3 | Slot 1 (sisa 3 dari 5) |
@@ -117,6 +118,8 @@ Semua tanggal dalam data uji dihitung dari hari saat `npm run db:reset` dijalank
 | AC-05.1 | Pesanan berstatus Stok Tersedia | ORD-103 |
 | AC-05.2 | Pesanan Dalam Pengiriman, pemesan punya perangkat push | ORD-104 |
 | AC-06.1 | Slot aktif dengan sisa kuota | Slot 1 atau slot 2, dengan pemesan NIM 105225202 |
+| AC-05.1 | Pesanan ORD-103 berstatus Stok Tersedia (slot 2, pemesan NIM 105225202) | ORD-103. Setelah diuji, statusnya Siap Ambil / COD Kampus. |
+| AC-05.2 | Pesanan ORD-104 berstatus Dalam Pengiriman, pemesan punya perangkat push | ORD-104 (slot 2, pemesan NIM 105225202). |
 | AC-06.2 | Pesanan Selesai tanpa ulasan. Penyedia sudah punya rata-rata rating 4,0. | ORD-105. Setelah ulasan bintang 5, rata-rata menjadi 4,5. |
 
 AC-03.1, AC-03.2, AC-05.1, AC-05.2, dan AC-06.2 semuanya menyebut ORD-101, sehingga data uji memakai kode berbeda untuk setiap kondisi. AC-04.1 dan AC-04.2 sama-sama menyebut "Tokyo, Jepang"; bedakan keduanya dengan sisa kuota (slot 1 atau slot 3).
@@ -149,7 +152,7 @@ Pengiriman email belum disambungkan ke SMTP kampus. Karena itu kode OTP dicetak 
 npm test
 ```
 
-Perintah ini menjalankan 84 kasus: 17 untuk UC-01 (`tests/verifikasi-akun.test.ts`), 11 untuk masuk (`tests/masuk.test.ts`), 17 untuk UC-02 (`tests/slot.test.ts`), 16 untuk UC-03 (`tests/pesanan.test.ts`), dan 23 untuk UC-04 (`tests/pengajuan.test.ts`). Setiap kasus diberi label AC atau skenario.
+Perintah ini menjalankan 106 kasus: 17 untuk UC-01 (`tests/verifikasi-akun.test.ts`), 11 untuk masuk (`tests/masuk.test.ts`), 17 untuk UC-02 (`tests/slot.test.ts`), 16 untuk UC-03 (`tests/pesanan.test.ts`), 23 untuk UC-04 (`tests/pengajuan.test.ts`), 14 untuk UC-05 (`tests/pelacakan.test.ts`), dan 8 untuk pengingat H-1 (`tests/penjadwal.test.ts`). Setiap kasus diberi label AC atau skenario.
 
 ### Menguji manual lewat browser
 
@@ -348,6 +351,59 @@ Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`
 - Pilih berkas PNG sebagai foto. Diharapkan muncul "Foto harus berformat JPG.". Pilih ulang foto JPG setelah itu.
 - Isi estimasi harga dengan `0` atau `abc`. Diharapkan muncul pesan validasi estimasi.
 
+## UC-05: Memperbarui & Melacak Status Barang
+
+Penyedia Jasa memajukan status pesanan satu tahap: Stok Tersedia, Dibeli, Dalam Pengiriman, lalu Siap Ambil / COD Kampus. Setiap perubahan tersimpan dengan waktu WIB di linimasa pelacakan dan memicu notifikasi ke Pemesan. Penjadwal Notifikasi mengirim pengingat H-1 sebelum batas tutup slot kepada Penyedia Jasa dan Pemesan.
+
+### Menguji otomatis
+
+```bash
+npm test
+```
+
+Kasus UC-05 ada di `tests/pelacakan.test.ts` (14 kasus, termasuk Tidak Normal-1 di server dan klien). Pengingat H-1 diuji di `tests/penjadwal.test.ts` (8 kasus).
+
+### Menyiapkan penjadwal
+
+Penjadwal berjalan sebagai proses terpisah dari server web (A-61). Di terminal lain:
+
+```bash
+npm run penjadwal
+```
+
+Penjadwal memeriksa setiap 60 detik. Hentikan dengan `Ctrl+C`. Untuk satu putaran saja, gunakan `npm run penjadwal:sekali`.
+
+### Menguji manual lewat browser
+
+Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Penyedia Jasa `105225201`, dan Pemesan `105225202`. Data uji sudah memiliki ORD-103 berstatus Stok Tersedia dan ORD-104 berstatus Dalam Pengiriman, keduanya pada slot 2.
+
+**AC-05.1 (pembaruan status dan linimasa)**
+
+1. Masuk sebagai Penyedia Jasa, lalu buka **Pesanan** dan pilih ORD-103.
+2. Klik **Perbarui ke Dibeli**. Diharapkan muncul "Status diperbarui menjadi Dibeli." dan status berubah.
+3. Klik **Perbarui ke Dalam Pengiriman**, lalu **Perbarui ke Siap Ambil / COD Kampus**. Setiap tahap muncul di **Linimasa pelacakan** beserta waktunya.
+4. Di jendela penyamaran, masuk sebagai Pemesan `105225202`, lalu buka ORD-103. Diharapkan status terbaru dan linimasa lengkap tampil. Halaman dimuat ulang setiap 5 detik. Pemesan tidak melihat tombol pembaruan.
+5. Pada ORD-103 yang masih Dibeli, hanya ada tombol untuk tahap berikutnya. Tidak ada tombol untuk melompat langsung ke Siap Ambil.
+
+**AC-05.2 (notifikasi dalam 10 detik)**
+
+1. Sebagai Penyedia Jasa, buka ORD-104 (Dalam Pengiriman), lalu klik **Perbarui ke Siap Ambil / COD Kampus**.
+2. Terminal server menampilkan `[PUSH] Untuk pengguna ...` yang menyebut status Siap Ambil / COD Kampus. Notifikasi dicatat di tabel `notifikasi_terkirim`. Selisih `waktu_kirim` dan `waktu` pada `riwayat_status` harus tidak lebih dari 10 detik.
+
+**UC-05 Alternatif-1 (pengingat H-1 oleh penjadwal)**
+
+1. Lihat batas tutup slot Tokyo di beranda (slot 1 dan slot 3 dihitung dari data uji, 7 hari dari tanggal seed). Tanggal H-1 adalah batas tutup dikurangi 1 hari.
+2. Jalankan `npm run penjadwal:sekali -- --anggap-sekarang YYYY-MM-DD` dengan tanggal H-1 tersebut. Diharapkan `pengingat dikirim: 6`: 2 untuk Penyedia Jasa (satu per slot) dan 4 untuk Pemesan (satu per pesanan aktif di kedua slot). Setiap pengingat tampil sebagai `[PUSH]`.
+3. Jalankan perintah yang sama sekali lagi. Diharapkan `pengingat dikirim: 0, dilewati ... 6`. Tidak ada pengingat ganda.
+
+**UC-05 Tidak Normal-1 (koneksi terputus saat memperbarui status)**
+
+1. Di peramban, aktifkan mode offline. Di Chrome, buka DevTools, lalu tab Network, dan pilih Offline.
+2. Klik **Perbarui ke ...** pada ORD-103. Diharapkan muncul "Gagal memperbarui status, periksa koneksi internet Anda", dan status tetap seperti sebelumnya.
+3. Matikan mode offline, lalu klik lagi. Diharapkan status berhasil diperbarui.
+
+Pembaruan status membutuhkan JavaScript aktif, karena pesan galat koneksi ditangani di sisi klien (A-66).
+
 ## Struktur folder
 
 ```
@@ -360,7 +416,8 @@ Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`
 │   └── seed.ts              data uji
 ├── scripts/
 │   ├── reset-db.ts          npm run db:reset
-│   └── cek-data-uji.ts      npm run db:cek
+│   ├── cek-data-uji.ts      npm run db:cek
+│   └── penjadwal.ts         npm run penjadwal (pengingat H-1)
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx         beranda (daftar slot aktif)
@@ -382,7 +439,10 @@ Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`
 │       ├── format.ts        format rupiah
 │       ├── pengajuan.ts     logika UC-04 (pengajuan, ubah catatan, akses foto)
 │       ├── unggahan.ts      penyimpanan foto di data/unggahan
-│       ├── konstanta.ts     konstanta bersama (titik COD, ukuran foto)
+│       ├── konstanta.ts     konstanta bersama (titik COD, ukuran foto, tahap status)
+│       ├── pelacakan.ts     logika UC-05 (maju status, aman diulang)
+│       ├── penjadwal.ts     Penjadwal Notifikasi: pengingat H-1
+│       ├── aksi-jaringan.ts galat koneksi saat memperbarui status
 │       ├── sesi-server.ts   pengguna yang sedang masuk (cookie)
 │       └── kirim-otp.ts     pengiriman OTP lokal (konsol)
 ├── tests/
@@ -390,7 +450,9 @@ Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`
 │   ├── masuk.test.ts            pengujian masuk
 │   ├── slot.test.ts             pengujian UC-02
 │   ├── pesanan.test.ts          pengujian UC-03
-│   └── pengajuan.test.ts        pengujian UC-04
+│   ├── pengajuan.test.ts        pengujian UC-04
+│   ├── pelacakan.test.ts        pengujian UC-05
+│   └── penjadwal.test.ts        pengujian pengingat H-1
 ├── next.config.ts
 ├── postcss.config.mjs       Tailwind CSS
 └── tsconfig.json
@@ -398,7 +460,9 @@ Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`
 
 ## Batasan kerangka saat ini
 
-- Pelacakan status lanjutan (UC-05) dan ulasan (UC-06) belum dibangun.
+- Ulasan (UC-06) belum dibangun.
+- Penjadwal pengingat H-1 harus dijalankan sebagai proses terpisah (A-61).
+- Pembaruan status membutuhkan JavaScript aktif (A-66).
 - Pembatalan pesanan oleh Pemesan belum diatur dan belum dibangun (A-49).
 - Cara masuk final belum diputuskan (A-01). Masuk dengan kode OTP sudah dibangun sementara (A-35), tetapi belum ada fitur keluar (A-36).
 - Acceptance criteria untuk NFR (AC-N01.1 sampai AC-N05.1) belum ditulis di SRS, sehingga belum ada data uji untuk NFR.
@@ -420,6 +484,8 @@ Persiapan: `npm run db:reset`, lalu `npm run dev`. Akun uji: Pemesan `105225202`
 - **Pesan "Database belum ada":** jalankan `npm run db:reset`.
 - **Port 3000 sudah dipakai:** jalankan `npm run dev -- -p 3001`.
 - **Foto tidak bisa diunggah:** pastikan berkas berformat JPG dan ukurannya tidak lebih dari 5 MB. Foto disimpan di `data/unggahan/`.
+- **Pengingat H-1 tidak terkirim:** pastikan `npm run penjadwal` berjalan, dan batas tutup slot memang tepat besok menurut WIB.
+- **Tombol pembaruan status tidak berfungsi:** pastikan JavaScript aktif di peramban.
 - **Status pesanan belum berubah di layar Pemesan:** tunggu hingga 5 detik, atau muat ulang halaman.
 - **Kode OTP tidak muncul:** lihat terminal tempat `npm run dev` atau `npm start` berjalan. Kode dicetak di sana (A-19).
 - **Ingin mengulang UC-01 dari awal:** jalankan `npm run db:reset`. Akun uji yang sudah dibuat akan hilang.
